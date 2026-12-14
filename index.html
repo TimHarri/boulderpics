@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoulderPics</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121212">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ed,#121212);--panel:light-dark(#fff,#1d1d1d);--ink:light-dark(#151515,#f1f1f1);--mute:light-dark(#5a5a5a,#a5a5a5);--line:light-dark(#dcd7cf,#343434);--acc:#e3342b;--accInk:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1{font:700 clamp(30px,6vw,46px)/1.05 "Barlow Condensed",Barlow,sans-serif;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button:focus-visible,input:focus-visible,label.pick:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 16px;padding-top:max(8px,env(safe-area-inset-top));max-width:1240px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:30px}
+header h1 span{color:var(--acc)}
+.top{display:flex;gap:8px}
+.top button{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.top button:disabled{opacity:.4}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(max-width:560px){.top .lbl{display:none}.top button{padding:0 11px}}
+</style>
+<header>
+  <h1>Boulder<span>Pics</span></h1>
+  <div class="top">
+    <button id="new" aria-label="Neues Foto" title="Neues Foto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><span class="lbl">Neues Foto</span></button>
+    <button id="save" class="primary" disabled aria-label="Bild speichern" title="Bild speichern (JPG)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span class="lbl">Speichern</span></button>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+.stage{position:relative;height:min(72vh,780px);min-height:320px;background:#0c0c0c;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:899px){.stage{height:calc(100dvh - 140px);margin:0 -16px;border-radius:0}}
+.stage.wand{cursor:crosshair}.stage.paint{cursor:cell}
+#cv{position:absolute;left:0;top:0;transform-origin:0 0;display:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#ddd}
+.empty .pick{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 26px;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:600;font-size:18px;cursor:pointer}
+.empty p{color:#a5a5a5;margin:14px auto 0;font-size:15px;max-width:34ch}
+.empty.drag{background:#1d1d1d}
+.ov{position:absolute;display:none;gap:6px}
+.ov button{background:rgba(20,20,20,.82);color:#fff;border-color:#444;min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
+.ov button:disabled{opacity:.4}
+.acts{left:10px;top:10px}.eye{right:10px;top:10px}.zoom{right:10px;bottom:10px}
+.modes{left:10px;bottom:10px}
+.modes,.zoom{gap:0;border:1px solid #444;border-radius:10px;overflow:hidden}
+.modes button,.zoom button{border:0;border-radius:0;min-width:48px}
+.modes button+button,.zoom button+button{border-left:1px solid #444}
+.zoom button{font-size:20px}
+.modes button.on{background:#fff;color:#111}
+.aist{align-self:center;background:rgba(20,20,20,.82);color:#ddd;border:1px solid #444;border-radius:20px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.aist.ok{color:#9be89b}
+.busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(20,20,20,.85);color:#fff;padding:6px 12px;border-radius:20px;font-size:14px;display:none}
+.toast{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:rgba(20,20,20,.9);color:#fff;padding:8px 14px;border-radius:12px;font-size:14px;line-height:1.35;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:1}.toast.warn{background:rgba(160,24,18,.95)}
+.next,.sim{left:50%;transform:translateX(-50%);bottom:118px}
+.sim{gap:0;border:1px solid #444;border-radius:10px;overflow:hidden}
+.sim button{border:0;border-radius:0;white-space:nowrap;font-weight:600}
+.sim button+button{border-left:1px solid #444;min-width:44px}
+.next button{background:var(--acc);border-color:var(--acc);font-weight:600;white-space:nowrap}
+.ring{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #000;border-radius:50%;pointer-events:none;display:none}
+</style>
+<main>
+<div class="stage wand" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="empty" id="empty">
+    <div>
+      <label class="pick">Foto wählen<input type="file" id="file" accept="image/*" hidden></label>
+      <p>Dann die Griffe des Boulders antippen – alles andere wird schwarzweiß. Fertig als JPG für TopLogger.</p>
+    </div>
+  </div>
+  <div class="ring" id="ring"></div>
+  <div class="busy" id="busy">Rechne …</div>
+  <div class="ov acts" id="acts">
+    <button id="undo" disabled aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button id="all" disabled aria-label="Alle Griffe dieser Farbe finden" title="Alle Griffe dieser Farbe finden"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 11-11"/><path d="m12.5 8.5 3 3"/><path d="M17 3v3M15.5 4.5h3M20 9v2M19 10h2M10 3v2M9 4h2"/></svg>Alle</button>
+    <span class="aist" id="aist" hidden></span>
+  </div>
+  <div class="ov eye" id="eye">
+    <button id="orig" disabled aria-label="Gedrückt halten: Original zeigen" title="Gedrückt halten: Original"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
+  <div class="ov modes" id="modes" role="group" aria-label="Werkzeug">
+    <button data-m="wand" class="on" aria-label="Antippen" title="Antippen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10V9a2 2 0 0 1 4 0v2"/><path d="M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L4.3 14.6a1.8 1.8 0 0 1 2.8-2.3L9 14"/></svg></button>
+    <button data-m="smart" aria-label="Intelligenter Pinsel" title="Intelligenter Pinsel – malt nur in der Griff-Farbe"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7.5a1.8 1.8 0 0 1 2.6 2.6L13.5 18.2 11 15.7z"/><path d="M10.3 16.6c-1.7 0-3 1.2-3 2.6 0 .7-.4 1.1-1.3 1.5.8.5 1.7.8 2.6.8 2.2 0 3.9-1.6 3.9-3.5"/><path d="M6 2.5l1.1 2.6 2.6 1.1-2.6 1.1L6 9.9 4.9 7.3 2.3 6.2l2.6-1.1z"/></svg></button>
+    <button data-m="add" aria-label="Pinsel" title="Pinsel – malt frei"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L11 15.8 8.2 13z"/><path d="M7.5 14.5c-2 0-3.5 1.6-3.5 3.5 0 1.3-.6 2-2 2.5 1 .9 2.4 1.5 4 1.5 2.5 0 4.5-2 4.5-4.5"/></svg></button>
+    <button data-m="erase" aria-label="Radierer" title="Radierer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-11 11H5l-3-3z"/><path d="m11 8 5 5"/><path d="M9 21h12"/></svg></button>
+  </div>
+  <div class="ov zoom" id="zoom">
+    <button id="zout" aria-label="Verkleinern">−</button>
+    <button id="zin" aria-label="Vergrößern">+</button>
+    <button id="zfit" aria-label="Ganzes Bild zeigen" title="Ganzes Bild zeigen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <p class="toast" id="msg" role="status"></p>
+  <div class="ov sim" id="simWrap"><button id="sim">Ähnliche entfernen</button><button id="simX" aria-label="Nicht entfernen">✕</button></div>
+  <div class="ov next" id="nextWrap"><button id="next"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>Nächster Boulder auf diesem Foto</button></div>
+</div>
+
+<style>
+.tools{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{flex:1 1 auto}
+.primary{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
+.sl{display:grid;gap:2px;font-size:15px}
+.sl[hidden]{display:none}
+.sl span{display:flex;justify-content:space-between;color:var(--mute)}
+.sl output{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.hint{font-size:15px;color:var(--mute);margin:0}
+.hint b,.guide b{color:var(--ink)}
+.guide{margin:0;padding-left:1.3em;display:grid;gap:8px;font-size:15px;color:var(--mute)}
+details{border-top:1px solid var(--line);padding-top:4px}
+details>div{display:grid;gap:12px;padding-top:8px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+#outWrap{display:none;gap:6px}
+#outWrap img{width:100%;border-radius:10px;display:block}
+</style>
+<section class="tools" id="tools">
+  <div id="outWrap"><img id="outImg" alt="Fertiges Bild"><p class="hint">Bild gedrückt halten (Handy) oder Rechtsklick → „Bild speichern unter …“.</p></div>
+  <label class="sl"><span>Toleranz (wirkt auch auf den letzten Tipp) <output id="tolV"></output></span><input type="range" id="tol" min="6" max="60" value="18"></label>
+  <label class="sl" id="bsRow" hidden><span>Pinselgröße <output id="bsV"></output></span><input type="range" id="bs" min="8" max="90" value="28"></label>
+  <details>
+    <summary>Weitere Einstellungen</summary>
+    <div>
+      <label class="sl"><span>Helligkeit Hintergrund <output id="bgV"></output></span><input type="range" id="bg" min="30" max="100" value="100"></label>
+      <label class="sl"><span>Weiche Kanten <output id="feV"></output></span><input type="range" id="fe" min="0" max="4" value="1"></label>
+      <label class="chk"><input type="checkbox" id="tags" checked> Farbzettel (Schwierigkeitsgrad) am Griff farbig lassen</label>
+      <label class="chk"><input type="checkbox" id="aion" checked> KI-Umrisserkennung (lädt einmalig ca. 52 MB)</label>
+      <div class="row"><button id="clear" disabled>Auswahl leeren</button></div>
+    </div>
+  </details>
+  <details>
+    <summary>Kurzanleitung</summary>
+    <div>
+      <p class="hint" id="hint"></p>
+      <ol class="guide">
+        <li><b>Foto laden</b> mit dem Kamera-Symbol oben rechts.</li>
+        <li><b>Griff antippen</b> (Hand-Werkzeug). Nochmal tippen entfernt ihn wieder. Ist zu wenig oder zu viel erfasst, den Regler <b>Toleranz</b> verschieben – er wirkt auch auf den letzten Tipp.</li>
+        <li><b>Alle</b> (oben links im Bild) findet die übrigen Griffe dieser Farbe. Sehen die Griffe unterschiedlich aus (hell, dunkel, voller Chalk), vorher je einen davon antippen. Griffe anderer Boulder in derselben Farbe einfach antippen, dann werden sie wieder grau. Wurden Griffe einer ähnlichen Farbe mitgefunden (z.B. Pink bei Rot), erscheint nach dem Wegtippen eines davon <b>Ähnliche entfernen</b> – ein Tipp entfernt alle, die dem weggetippten ähneln.</li>
+        <li><b>Nachbessern:</b> Der <b>intelligente Pinsel</b> (Pinsel mit Stern) färbt nur Stellen in der Griff-Farbe – ideal für Griffränder. Der <b>normale Pinsel</b> malt frei, z.B. für einen Farbzettel auf gleichfarbiger Wand. Der <b>Radierer</b> macht Stellen wieder grau.</li>
+        <li><b>Speichern</b> mit dem roten Symbol oben rechts. Danach kannst du mit <b>Nächster Boulder auf diesem Foto</b> direkt den nächsten Boulder auf demselben Foto bearbeiten.</li>
+      </ol>
+      <p class="hint"><b>KI-Umrisse:</b> Nach dem Laden analysiert die KI das Foto im Hintergrund (Anzeige neben „Alle“). Sobald „KI bereit“ erscheint, werden Griffe mit genauem Umriss erfasst – inklusive Schattenseite, Chalk und Schraubenlöchern. Bis dahin funktioniert alles mit der Farberkennung. Beim ersten Mal werden ca. 52 MB geladen und danach auf dem Gerät gespeichert; abschalten unter „Weitere Einstellungen“.</p>
+      <p class="hint"><b>Farbzettel</b> (Schwierigkeitsgrad) direkt am Griff bleiben automatisch farbig.</p>
+      <p class="hint"><b>Bedienung:</b> Zwei Finger zum Zoomen und Verschieben, Symbol unten rechts zeigt wieder das ganze Bild. <b>Auge</b> gedrückt halten zeigt das Original. Rückgängig mit dem Pfeil oben links (am Computer auch Strg+Z).</p>
+    </div>
+  </details>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d');
+const MAXS=2000;
+let W=0,H=0,N=0,orig,gray,Lc,Ac,Bc,Pa,Pb,Cn,A0=0,B0=0,label,alpha,tmp,stamp,queue,idata,out;
+let gen=0,nextId=1,mode='wand',s=1,tx=0,ty=0,showOrig=false;
+let undoStack=[],lastOp=null,lastSeed=null,dl=null,seedOf=new Map(),desc=new Map(),foundIds=new Set(),autoTol=0;
+
+let msgT=0;
+const msg=(t,warn)=>{const m=$('msg');m.textContent=t||'';m.classList.toggle('warn',!!warn);m.classList.toggle('show',!!t);clearTimeout(msgT);if(t)msgT=setTimeout(()=>m.classList.remove('show'),warn?6000:3500)};
+const busy=on=>{$('busy').style.display=on?'block':'none'};
+
+// ---------- settings ----------
+const sliders=['tol','bs','bg','fe'];
+const fmt={tol:v=>v,bs:v=>v+' px',bg:v=>v+' %',fe:v=>v==0?'aus':v};
+try{const st=JSON.parse(localStorage.getItem('bf-settings2')||'{}');for(const k of sliders)if(st[k]!=null)$(k).value=st[k];if(st.tags!=null)$('tags').checked=st.tags;if(st.aion!=null)$('aion').checked=st.aion}catch(e){}
+const saveSettings=()=>{try{const o={};for(const k of sliders)o[k]=$(k).value;o.tags=$('tags').checked;o.aion=$('aion').checked;localStorage.setItem('bf-settings2',JSON.stringify(o))}catch(e){}};
+$('tags').addEventListener('change',saveSettings);
+$('aion').addEventListener('change',()=>{saveSettings();if($('aion').checked){samStart();}else samStop()});
+const showVals=()=>{for(const k of sliders)$(k+'V').textContent=fmt[k]($(k).value)};
+showVals();
+
+// ---------- loading ----------
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''});
+$('new').addEventListener('click',()=>$('file').click());
+stage.addEventListener('dragover',e=>{e.preventDefault();$('empty').classList.add('drag')});
+stage.addEventListener('dragleave',()=>$('empty').classList.remove('drag'));
+stage.addEventListener('drop',e=>{e.preventDefault();$('empty').classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))load(f)});
+
+function load(f){
+  const url=URL.createObjectURL(f),img=new Image();
+  busy(true);
+  img.onload=()=>{setTimeout(()=>{prepare(img);URL.revokeObjectURL(url);busy(false)},20)};
+  img.onerror=()=>{busy(false);msg('Das Bild konnte nicht geöffnet werden.',true)};
+  img.src=url;
+}
+
+function prepare(img){
+  const r=Math.min(1,MAXS/Math.max(img.naturalWidth,img.naturalHeight));
+  W=Math.round(img.naturalWidth*r);H=Math.round(img.naturalHeight*r);N=W*H;
+  cv.width=W;cv.height=H;cv.style.width=W+'px';cv.style.height=H+'px';
+  ctx.drawImage(img,0,0,W,H);
+  orig=new Uint8ClampedArray(ctx.getImageData(0,0,W,H).data);
+  gray=new Uint8Array(N);Lc=new Float32Array(N);Ac=new Float32Array(N);Bc=new Float32Array(N);Pa=new Float32Array(N);Pb=new Float32Array(N);Cn=new Float32Array(N);
+  label=new Int32Array(N);alpha=new Uint8Array(N);tmp=new Uint8Array(N);stamp=new Uint32Array(N);queue=new Int32Array(N);
+  const lin=new Float32Array(256);
+  for(let i=0;i<256;i++){const c=i/255;lin[i]=c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4}
+  const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
+  for(let i=0,j=0;i<N;i++,j+=4){
+    const R=orig[j],G=orig[j+1],B=orig[j+2];
+    gray[i]=Math.round(0.299*R+0.587*G+0.114*B);
+    const r1=lin[R],g1=lin[G],b1=lin[B];
+    const fx=f((0.4124*r1+0.3576*g1+0.1805*b1)/0.95047),fy=f(0.2126*r1+0.7152*g1+0.0722*b1),fz=f((0.0193*r1+0.1192*g1+0.9505*b1)/1.08883);
+    Lc[i]=116*fy-16;Ac[i]=500*(fx-fy);Bc[i]=200*(fy-fz);
+  }
+  // white balance: what does "grey" look like in this photo (warm hall lights tint the wall)?
+  {const sa=[],sb=[];
+   for(let i=0;i<N;i+=7){if(Lc[i]>25&&Lc[i]<92&&Math.hypot(Ac[i],Bc[i])<15){sa.push(Ac[i]);sb.push(Bc[i])}}
+   const med=v=>{v.sort((p,q)=>p-q);return v.length?v[v.length>>1]:0};
+   A0=med(sa);B0=med(sb);
+   // Cn: how colourful a pixel is compared with the photo's grey; the colour comparison itself uses the raw values
+   for(let i=0;i<N;i++){const Ld=Math.max(Lc[i],20);Pa[i]=Ac[i]/Ld;Pb[i]=Bc[i]/Ld;Cn[i]=Math.hypot(Ac[i]-A0,Bc[i]-B0)}}
+  idata=ctx.createImageData(W,H);out=idata.data;
+  gen=0;nextId=1;undoStack=[];lastOp=null;lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();
+  $('empty').style.display='none';cv.style.display='block';for(const id of ['zoom','acts','eye','modes'])$(id).style.display='flex';$('outWrap').style.display='none';$('nextWrap').style.display='none';$('simWrap').style.display='none';
+  for(const id of ['orig','clear','save'])$(id).disabled=false;
+  updateButtons();fit();render(false);
+  samStart();samEncode();showAi();
+  msg('Tippe jetzt die Griffe des Boulders an.');
+}
+
+// ---------- rendering ----------
+function blur(a,r){
+  const d=2*r+1,t=tmp;
+  for(let y=0;y<H;y++){const o=y*W;let sum=0;
+    for(let x=-r;x<=r;x++)sum+=a[o+Math.min(W-1,Math.max(0,x))];
+    for(let x=0;x<W;x++){t[o+x]=(sum/d)|0;sum+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)]}}
+  for(let x=0;x<W;x++){let sum=0;
+    for(let y=-r;y<=r;y++)sum+=t[Math.min(H-1,Math.max(0,y))*W+x];
+    for(let y=0;y<H;y++){a[y*W+x]=(sum/d)|0;sum+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}
+}
+// the finished JPG is prepared in the background after every change, so saving can start at once
+let renderVer=0,ready=null,encT=0;
+const QUAL=0.92;
+function scheduleEncode(){clearTimeout(encT);const v=renderVer;
+  encT=setTimeout(()=>{if(v!==renderVer||showOrig)return;cv.toBlob(b=>{if(b&&v===renderVer)ready={v,b}},'image/jpeg',QUAL)},500)}
+function render(fast){
+  if(!N)return;
+  if(showOrig){out.set(orig);ctx.putImageData(idata,0,0);return}
+  for(let i=0;i<N;i++)alpha[i]=label[i]?255:0;
+  const fe=fast?0:+$('fe').value;if(fe)blur(alpha,fe);
+  const k=+$('bg').value/100;
+  for(let i=0,j=0;i<N;i++,j+=4){
+    const a=alpha[i],g=gray[i]*k;
+    if(a===0){out[j]=out[j+1]=out[j+2]=g}
+    else if(a===255){out[j]=orig[j];out[j+1]=orig[j+1];out[j+2]=orig[j+2]}
+    else{const t=a/255,u=1-t;out[j]=orig[j]*t+g*u;out[j+1]=orig[j+1]*t+g*u;out[j+2]=orig[j+2]*t+g*u}
+    out[j+3]=255;
+  }
+  ctx.putImageData(idata,0,0);
+  renderVer++;if(!fast)scheduleEncode();
+}
+let rq=0,rqFast=false;
+const req=fast=>{rqFast=fast;if(!rq)rq=requestAnimationFrame(()=>{rq=0;render(rqFast)})};
+
+// ---------- KI: EfficientSAM-Ti im Web Worker ----------
+let sam=null,samState='off',samJob=0,samScale=1,samId=0,aiProg={enc:0,dec:0};const samCb=new Map();
+function showAi(){const e=$('aist');if(samState==='off'||!N&&samState!=='loading'){e.hidden=true;return}e.hidden=false;e.classList.toggle('ok',samState==='ready');
+  e.textContent=samState==='loading'?`KI lädt ${Math.round((aiProg.enc*25+aiProg.dec*17)/42*100)} %`:samState==='encoding'?'KI analysiert …':samState==='ready'?'KI bereit':samState==='failed'?'KI nicht verfügbar':'KI'}
+Object.defineProperty(window,'__samState',{get:()=>samState});
+function samStart(){if(sam||!$('aion').checked)return;
+  try{sam=new Worker('sam-worker.js')}catch(e){sam=null;samState='failed';showAi();return}
+  samState='loading';sam.onmessage=onSam;sam.onerror=()=>{samState='failed';showAi()};sam.postMessage({type:'init'});showAi()}
+function samStop(){if(sam)sam.terminate();sam=null;samState='off';for(const cb of samCb.values())cb(null);samCb.clear();showAi()}
+function onSam(e){const d=e.data;
+  if(d.type==='progress'){aiProg[d.part]=d.got/d.total;showAi();return}
+  if(d.type==='loaded'){samState='idle';if(N)samEncode();showAi();return}
+  if(d.type==='encoded'){if(d.job===samJob){samState='ready';window.__samMs=d.ms}showAi();return}
+  if(d.type==='mask'||d.id){const cb=samCb.get(d.id);samCb.delete(d.id);if(cb)cb(d.type==='mask'&&!d.error?d:null);return}
+  if(d.type==='error'){samState='failed';showAi()}}
+function samEncode(){if(!sam||samState==='loading'||samState==='failed'||!N)return;
+  samJob++;samState='encoding';const s=Math.min(1,1024/Math.max(W,H)),w=Math.round(W*s),h=Math.round(H*s);samScale=s;
+  const a=document.createElement('canvas');a.width=W;a.height=H;a.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(orig),W,H),0,0);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(a,0,0,w,h);
+  const data=x.getImageData(0,0,w,h).data;sam.postMessage({type:'encode',data,w,h,job:samJob},[data.buffer]);showAi()}
+const samMask=(x,y)=>new Promise(res=>{if(samState!=='ready')return res(null);const id=++samId;samCb.set(id,res);
+  sam.postMessage({type:'decode',id,points:[[(x+.5)*samScale-.5,(y+.5)*samScale-.5,1]]})});
+// model mask (low resolution) -> region in the working image; counts how much of region prevG it covers
+function maskToReg(m,prevG){const {logits:L,w,h}=m;let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(L[y*w+x]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;const k=1/samScale;gen++;const g=gen;
+  const X0=Math.max(0,Math.floor((x0-1)*k)),X1=Math.min(W-1,Math.ceil((x1+2)*k)),Y0=Math.max(0,Math.floor((y0-1)*k)),Y1=Math.min(H-1,Math.ceil((y1+2)*k));
+  let n=0,cov=0,bx0=W,by0=H,bx1=0,by1=0;
+  for(let Y=Y0;Y<=Y1;Y++){const sy=Math.min(h-1.001,Math.max(0,(Y+.5)*samScale-.5)),yi=sy|0,fy=sy-yi;
+    for(let X=X0;X<=X1;X++){const sx=Math.min(w-1.001,Math.max(0,(X+.5)*samScale-.5)),xi=sx|0,fx=sx-xi,o=yi*w+xi;
+      const v=(L[o]*(1-fx)+L[o+1]*fx)*(1-fy)+(L[o+w]*(1-fx)+L[o+w+1]*fx)*fy;
+      if(v>0){const i=Y*W+X;if(stamp[i]===prevG)cov++;stamp[i]=g;n++;if(X<bx0)bx0=X;if(X>bx1)bx1=X;if(Y<by0)by0=Y;if(Y>by1)by1=Y}}}
+  return n?{count:n,x0:bx0,y0:by0,x1:bx1,y1:by1,g,cov}:null}
+// typical colour of a region (median of its coloured pixels): used to tell neighbouring colours apart (red vs. pink)
+function regDesc(reg){const l=[],a=[],b=[];for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===reg.g&&Cn[i]>15){l.push(Lc[i]);a.push(Ac[i]);b.push(Bc[i])}}
+  if(l.length<20)return null;const med=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]};const L=med(l),A=med(a),B=med(b);
+  return {L,C:Math.hypot(A,B),h:Math.atan2(B,A)*57.29578}}
+function descD(p,q){let dh=Math.abs(p.h-q.h);if(dh>180)dh=360-dh;dh*=Math.min(1,Math.min(p.C,q.C)/30);
+  return Math.hypot(dh*1.5,(p.L-q.L)*0.4,(p.C-q.C)*0.4)}
+function regPixels(reg){const a=[];for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===reg.g)a.push(i)}return a}
+function restamp(pix){gen++;let x0=W,y0=H,x1=0,y1=0;for(const i of pix){stamp[i]=gen;const x=i%W,y=(i/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  return {count:pix.length,x0,y0,x1,y1,g:gen}}
+// combine: model outline + colour region. Accept the outline only if it covers the colour region and keeps the hold's colour.
+async function refineWithAI(reg,px,py,seeds,tol){
+  if(samState!=='ready')return reg;
+  const cPix=regPixels(reg),sm=await samMask(px,py);if(!sm)return restamp(cPix);
+  const mr=maskToReg(sm,reg.g);
+  const fail=()=>restamp(cPix);
+  if(!mr||mr.count>N*0.05||mr.cov<cPix.length*0.5||mr.count>cPix.length*5+N*0.0006)return fail();
+  const lim=(tol*2.2)**2;let fit=0;
+  for(let y=mr.y0;y<=mr.y1;y++)for(let x=mr.x0;x<=mr.x1;x++){const i=y*W+x;if(stamp[i]!==mr.g)continue;for(const s of seeds)if(d2(i,s)<=lim){fit++;break}}
+  if(fit<mr.count*0.4)return fail();
+  for(const i of cPix)if(stamp[i]!==mr.g){stamp[i]=mr.g;mr.count++;const x=i%W,y=(i/W)|0;if(x<mr.x0)mr.x0=x;if(x>mr.x1)mr.x1=x;if(y<mr.y0)mr.y0=y;if(y>mr.y1)mr.y1=y}
+  mr.ai=true;return mr}
+
+// ---------- colour logic ----------
+function seedAt(x,y){
+  const Ls=[],As=[],Bs=[];
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+    const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;
+    const i=yy*W+xx;Ls.push(Lc[i]);As.push(Ac[i]);Bs.push(Bc[i]);
+  }
+  const med=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]};
+  return mkSeed(med(Ls),med(As),med(Bs));
+}
+// Colour distance. For clearly coloured holds we compare colour *relative to brightness*
+// (a/L, b/L): a hold in shadow and in light then looks the same, while pale surfaces such as
+// plywood stay different. Pale, white, grey and black holds use plain Lab distance.
+const K=80;
+function mkSeed(L,a,b){const Ld=Math.max(L,20);const C=Math.hypot(a-A0,b-B0);return {L,a,b,C,r:C/Ld,ua:(a-A0)/(C||1),ub:(b-B0)/(C||1),pa:a/Ld,pb:b/Ld,c:C>=8&&C/Ld>=0.15}}
+function d2v(L,a,b,s){
+  if(s.c){if(s.C<25&&((a-A0)*s.ua+(b-B0)*s.ub)<s.C*0.55)return 1e9; // far paler than the hold: wall, chalk
+    const Ld=Math.max(L,20),x=(a/Ld-s.pa)*K,y=(b/Ld-s.pb)*K,z=(L-s.L)*0.15;return x*x+y*y+z*z}
+  if(Math.hypot(a-A0,b-B0)>Math.max(s.C*1.7,s.C+6))return 1e9; // black/white/grey hold: clearly coloured pixels never match
+  const x=L-s.L,y=(a-s.a)*1.5,z=(b-s.b)*1.5;return x*x+y*y+z*z;
+}
+function d2(i,s){
+  if(s.c){if(Lc[i]<25&&Cn[i]<Math.min(18,s.C*0.6))return 1e9;
+    if(s.C<25&&((Ac[i]-A0)*s.ua+(Bc[i]-B0)*s.ub)<s.C*0.55)return 1e9;
+    const x=(Pa[i]-s.pa)*K,y=(Pb[i]-s.pb)*K,z=(Lc[i]-s.L)*0.15;return x*x+y*y+z*z}
+  if(Cn[i]>Math.max(s.C*1.7,s.C+6))return 1e9;
+  const x=Lc[i]-s.L,y=(Ac[i]-s.a)*1.5,z=(Bc[i]-s.b)*1.5;return x*x+y*y+z*z;
+}
+const ok=(i,sc,t2)=>d2(i,sc)<=t2;
+
+// region grow from (x0,y0); pixels end with stamp===gen
+function grow(starts,sc,t2,maskOnly){
+  gen++;let h=0,t=0,x0=W,y0=H,x1=0,y1=0;
+  for(const i of starts)if(stamp[i]!==gen&&(maskOnly?maskOnly[i]:ok(i,sc,t2))){stamp[i]=gen;queue[t++]=i}
+  while(h<t){
+    const i=queue[h++],x=i%W,y=(i/W)|0;
+    if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+    const nb=[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1];
+    for(const j of nb){if(j<0||stamp[j]===gen)continue;
+      if(maskOnly?maskOnly[j]:ok(j,sc,t2)){stamp[j]=gen;queue[t++]=j}}
+  }
+  return {count:t,x0,y0,x1,y1,g:gen};
+}
+
+// second pass: follow smooth shading (glossy highlights, shaded sides) from the region outwards,
+// but stop at sharp colour edges and never drift too far from the hold's colours
+function expand(reg,seeds,tol){
+  seeds=seeds.filter(s=>s.c);if(!seeds.length)return reg; // pale/white/black: chalk would lead it astray
+  const g=reg.g,LT=Math.max(3,tol*0.3),lt2=LT*LT,guard=(tol*1.4)**2;
+  let h=0,t=0;
+  for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===g)queue[t++]=i}
+  const lim=Math.min(N,t*4+5000);
+  // colour of the wall right around the hold: never grow into pixels that look more like that wall than like the hold
+  let wall=null;{const d=Math.max(4,Math.round(Math.max(W,H)/250)),wl=[],wa=[],wb=[];
+    const x0=Math.max(0,reg.x0-2*d),x1=Math.min(W-1,reg.x1+2*d),y0=Math.max(0,reg.y0-2*d),y1=Math.min(H-1,reg.y1+2*d);
+    for(let y=y0;y<=y1;y+=2)for(let x=x0;x<=x1;x+=2){const i=y*W+x;if(stamp[i]===g)continue;
+      if(x>=reg.x0-d&&x<=reg.x1+d&&y>=reg.y0-d&&y<=reg.y1+d&&!(x<reg.x0||x>reg.x1||y<reg.y0||y>reg.y1))continue;
+      wl.push(Lc[i]);wa.push(Ac[i]);wb.push(Bc[i])}
+    if(wl.length>30){const med=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]};const w=mkSeed(med(wl),med(wa),med(wb));if(w.c)wall=w}}
+  while(h<t&&t<lim){
+    const i=queue[h++],x=i%W,y=(i/W)|0;
+    const nb=[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1];
+    for(const j of nb){
+      if(j<0||stamp[j]===g)continue;
+      const dl=(Lc[j]-Lc[i])*0.5,da=Ac[j]-Ac[i],db=Bc[j]-Bc[i];
+      if(dl*dl+da*da+db*db>lt2)continue;
+      let okg=false,best=1e9;for(const s of seeds){const dd=d2(j,s);if(dd<best)best=dd;if(dd<=guard)okg=true}
+      if(!okg)continue;
+      if(wall){const dw=wall.c?d2(j,wall):1e9;if(dw<best)continue}
+      stamp[j]=g;queue[t++]=j;
+      const jx=j%W,jy=(j/W)|0;
+      if(jx<reg.x0)reg.x0=jx;if(jx>reg.x1)reg.x1=jx;if(jy<reg.y0)reg.y0=jy;if(jy>reg.y1)reg.y1=jy;
+    }
+  }
+  reg.count=t;return reg;
+}
+// a few representative colours of a selected region (dark, middle, light part)
+function regionSeeds(reg){
+  const px=[];
+  for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===reg.g)px.push(i)}
+  if(px.length<30)return [];
+  px.sort((p,q)=>Lc[p]-Lc[q]);
+  const med=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]};
+  const out=[],n=px.length;
+  for(const [a,b] of [[0.1,0.4],[0.35,0.65],[0.6,0.9]]){
+    const part=px.slice(Math.floor(n*a),Math.floor(n*b));
+    out.push(mkSeed(med(part.map(i=>Lc[i])),med(part.map(i=>Ac[i])),med(part.map(i=>Bc[i]))));
+  }
+  return out;
+}
+function morph(m,w,h,r,isMax){
+  const t=new Uint8Array(w*h),o2=new Uint8Array(w*h),hit=isMax?1:0;
+  for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++){let v=1-hit;
+    for(let k=-r;k<=r;k++){const xx=x+k;const val=xx<0||xx>=w?0:m[o+xx];if(val===hit){v=hit;break}}t[o+x]=v}}
+  for(let x=0;x<w;x++)for(let y=0;y<h;y++){let v=1-hit;
+    for(let k=-r;k<=r;k++){const yy=y+k;const val=yy<0||yy>=h?0:t[yy*w+x];if(val===hit){v=hit;break}}o2[y*w+x]=v}
+  return o2;
+}
+function fillHoles(m,w,h,lx,ly,seeds){
+  const hl=seeds&&seeds.length?(+$('tol').value*2)**2:0;
+  const seen=new Uint8Array(w*h),q=new Int32Array(w*h);let qh=0,qt=0;
+  const push=i=>{if(!m[i]&&!seen[i]){seen[i]=1;q[qt++]=i}};
+  for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}
+  for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
+  while(qh<qt){const i=q[qh++],x=i%w;
+    if(x>0)push(i-1);if(x<w-1)push(i+1);if(i>=w)push(i-w);if(i<w*(h-1))push(i+w)}
+  // only fill small holes (chalk, bolt holes) – keep the hole of donut-shaped holds grey
+  let area=0;for(let i=0;i<w*h;i++)area+=m[i];
+  const maxHole=Math.max(40,area*0.06);
+  for(let s0=0;s0<w*h;s0++){
+    if(m[s0]||seen[s0])continue;
+    qh=0;qt=0;seen[s0]=1;q[qt++]=s0;
+    while(qh<qt){const i=q[qh++],x=i%w;
+      const nb=[x>0?i-1:-1,x<w-1?i+1:-1,i>=w?i-w:-1,i<w*(h-1)?i+w:-1];
+      for(const j of nb)if(j>=0&&!m[j]&&!seen[j]){seen[j]=1;q[qt++]=j}}
+    // a hole full of colour is another hold sitting on this one (e.g. holds on a volume), not chalk
+    let col=0;if(lx!=null)for(let k=0;k<qt;k++){const x=q[k]%w+lx,y=((q[k]/w)|0)+ly;if(x>=0&&y>=0&&x<W&&y<H&&Cn[y*W+x]>20){const i=y*W+x;let same=false;if(hl)for(const sd of seeds)if(d2(i,sd)<=hl){same=true;break}if(!same)col++}}
+    if(qt<=maxHole&&col<qt*0.3)for(let k=0;k<qt;k++)m[q[k]]=1;
+  }
+}
+// smooth a grown region and write it into the label map
+function commitRegion(reg,op,seeds){
+  const rc=Math.max(1,Math.round(Math.max(W,H)/700));
+  const rb=Math.max(rc+1,Math.min(rc*5,Math.round(Math.sqrt(reg.count)*0.1))),pad=2*rb+2;
+  const lx=reg.x0-pad,ly=reg.y0-pad,w=reg.x1-reg.x0+1+2*pad,h=reg.y1-reg.y0+1+2*pad;
+  let m=new Uint8Array(w*h);
+  for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===reg.g)m[(y-ly)*w+(x-lx)]=1}
+  m=morph(morph(m,w,h,rc,true),w,h,rc,false);
+  fillHoles(m,w,h,lx,ly,seeds);
+  // chalk patches and shaded edges inside the hold's outline: close more widely, but never take pixels that look like the wall
+  {const big=morph(morph(m,w,h,rb,true),w,h,rb,false);
+   const ring=morph(m,w,h,rb+2,true),wl=[],wa=[],wb=[];
+   for(let y=0;y<h;y+=2){const gy=y+ly;if(gy<0||gy>=H)continue;for(let x=0;x<w;x+=2){const gx=x+lx,k=y*w+x;
+     if(gx<0||gx>=W||!ring[k]||big[k])continue;const i=gy*W+gx;wl.push(Lc[i]);wa.push(Ac[i]);wb.push(Bc[i])}}
+   if(wl.length>20){const med=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]};const L0=med(wl),a0=med(wa),b0=med(wb);
+     for(let y=0;y<h;y++){const gy=y+ly;if(gy<0||gy>=H)continue;for(let x=0;x<w;x++){const gx=x+lx,k=y*w+x;
+       if(gx<0||gx>=W||m[k]||!big[k])continue;const i=gy*W+gx;
+       if(Math.hypot(Lc[i]-L0,(Ac[i]-a0)*1.5,(Bc[i]-b0)*1.5)>15)m[k]=1}}
+     fillHoles(m,w,h,lx,ly,seeds)}}
+  // smoothing must not pull in neighbouring colour (e.g. plywood around the hold edge → yellow rim)
+  if(seeds&&seeds.length){const lim=(+$('tol').value*2)**2;
+    for(let y=0;y<h;y++){const gy=y+ly;if(gy<0||gy>=H)continue;
+      for(let x=0;x<w;x++){const k=y*w+x,gx=x+lx;if(!m[k]||gx<0||gx>=W)continue;const i=gy*W+gx;
+        if(stamp[i]===reg.g||Cn[i]<15)continue;
+        let near=false;for(const sd of seeds)if(d2(i,sd)<=lim){near=true;break}
+        if(!near)m[k]=0}}}
+  const id=nextId++;let n=0;
+  for(let y=0;y<h;y++){const gy=y+ly;if(gy<0||gy>=H)continue;
+    for(let x=0;x<w;x++){const gx=x+lx;if(gx<0||gx>=W||!m[y*w+x])continue;
+      const gi=gy*W+gx;if(label[gi]===0){op.idx.push(gi);op.prev.push(0);label[gi]=id;n++}}}
+  if(n&&seeds&&$('tags').checked)n+=addTags(m,w,h,lx,ly,id,op,seeds);
+  return n;
+}
+// grade tags: small, strongly coloured paper strips stuck right at the hold stay in colour with it
+function addTags(m,w,h,lx,ly,id,op,seeds){
+  const sim=(+$('tol').value*1.6)**2;
+  const S=Math.max(W,H),D=Math.round(S*0.02),dd=Math.max(3,Math.round(S*0.006));
+  const bx=lx-D,by=ly-D,bw=w+2*D,bh=h+2*D,n2=bw*bh;
+  const rm=new Uint8Array(n2);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(m[y*w+x])rm[(y+D)*bw+x+D]=1;
+  const near=morph(rm,bw,bh,dd,true),cand=new Uint8Array(n2);
+  // the wall right around the hold (grey panel, plywood …): a tag must differ clearly from it
+  let bgA=A0,bgB=B0;{const ba=[],bb=[];
+    for(let y=0;y<bh;y+=2){const gy=y+by;if(gy<0||gy>=H)continue;
+      for(let x=0;x<bw;x+=2){const gx=x+bx;if(gx<0||gx>=W)continue;const k=y*bw+x;if(rm[k])continue;
+        const i=gy*W+gx;if(label[i])continue;ba.push(Ac[i]);bb.push(Bc[i])}}
+    if(ba.length>20){ba.sort((p,q)=>p-q);bb.sort((p,q)=>p-q);bgA=ba[ba.length>>1];bgB=bb[bb.length>>1]}}
+  for(let y=0;y<bh;y++){const gy=y+by;if(gy<0||gy>=H)continue;
+    for(let x=0;x<bw;x++){const gx=x+bx;if(gx<0||gx>=W)continue;
+      const i=gy*W+gx;if(label[i])continue;
+      const C=Cn[i];if(Lc[i]<30||C<22||C/Math.max(Lc[i],20)<0.3||Math.hypot(Ac[i]-bgA,Bc[i]-bgB)<22)continue;
+      let same=false;for(const sd of seeds)if(d2(i,sd)<=sim){same=true;break} // unselected bits of the hold itself
+      if(!same)cand[y*bw+x]=1}}
+  const seen=new Uint8Array(n2),q=new Int32Array(n2);
+  const minA=Math.max(12,Math.round(N*0.000006)),maxA=Math.round(N*0.00015); // a tag is much smaller than even small holds
+  let added=0;
+  for(let s0=0;s0<n2;s0++){
+    if(!cand[s0]||seen[s0])continue;
+    let qh=0,qt=0,touch=false,x0=bw,y0=bh,x1=0,y1=0;seen[s0]=1;q[qt++]=s0;
+    while(qh<qt){const k=q[qh++],x=k%bw,y=(k/bw)|0;
+      if(near[k])touch=true;
+      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      const nb=[x>0?k-1:-1,x<bw-1?k+1:-1,k>=bw?k-bw:-1,k<n2-bw?k+bw:-1];
+      for(const j of nb)if(j>=0&&cand[j]&&!seen[j]){seen[j]=1;q[qt++]=j}}
+    if(!touch||qt<minA||qt>maxA)continue;
+    // a paper tag stands out from what lies around it; a bright patch of plywood does not
+    {let sa=0,sb=0;for(let k=0;k<qt;k++){const kk=q[k],gi=(((kk/bw)|0)+by)*W+(kk%bw)+bx;sa+=Pa[gi];sb+=Pb[gi]}
+     sa/=qt;sb/=qt;const ra=[],rb=[];
+     for(let y=Math.max(0,y0-6);y<=Math.min(bh-1,y1+6);y++)for(let x=Math.max(0,x0-6);x<=Math.min(bw-1,x1+6);x++){
+       const k=y*bw+x;if(seen[k]&&cand[k])continue;const gx=x+bx,gy=y+by;if(gx<0||gy<0||gx>=W||gy>=H)continue;
+       const gi=gy*W+gx;if(label[gi]||rm[k])continue;ra.push(Pa[gi]);rb.push(Pb[gi])}
+     if(ra.length>10){ra.sort((p,q)=>p-q);rb.sort((p,q)=>p-q);
+       if(Math.hypot(sa-ra[ra.length>>1],sb-rb[rb.length>>1])<0.35){
+         // the ring can be tinted by the tag's own blurred edge: then judge by the distance from the wall colour
+         let ma=0,mb=0;for(let k=0;k<qt;k++){const kk=q[k],gi=(((kk/bw)|0)+by)*W+(kk%bw)+bx;ma+=Ac[gi];mb+=Bc[gi]}
+         if(Math.hypot(ma/qt-bgA,mb/qt-bgB)<25)continue}}}
+    for(let k=0;k<qt;k++){const kk=q[k],gi=(((kk/bw)|0)+by)*W+(kk%bw)+bx;if(!label[gi]){op.idx.push(gi);op.prev.push(0);label[gi]=id;added++}}
+  }
+  return added;
+}
+
+function pushOp(op){if(!op.idx.length)return false;undoStack.push(op);if(undoStack.length>40)undoStack.shift();updateButtons();return true}
+function undoRaw(){
+  const op=undoStack.pop();if(!op)return;
+  for(let k=op.idx.length-1;k>=0;k--)label[op.idx[k]]=op.prev[k];
+  if(lastOp&&lastOp.len>undoStack.length)lastOp=null;
+  updateButtons();
+}
+function updateButtons(){$('undo').disabled=!undoStack.length;$('all').disabled=!lastSeed}
+
+function removeId(id){
+  const op={idx:[],prev:[]};
+  for(let i=0;i<N;i++)if(label[i]===id){op.idx.push(i);op.prev.push(id);label[i]=0}
+  pushOp(op);lastOp=null;
+}
+// after tapping away a hold found by "Alle": which other finds look more like it than like the tapped holds?
+function similarFinds(id){const dr=desc.get(id);if(!foundIds.has(id)||!dr)return [];
+  const present=new Set();for(let i=0;i<N;i++)if(label[i])present.add(label[i]);
+  const taps=[...present].filter(x=>!foundIds.has(x)&&desc.has(x)).map(x=>desc.get(x));if(!taps.length)return [];
+  const D=(p,q)=>{let dh=Math.abs(p.h-q.h);if(dh>180)dh=360-dh;dh*=Math.min(1,Math.min(p.C,q.C)/30);return Math.hypot(dh*1.5,(p.L-q.L)*0.15,(p.C-q.C)*0.3)};
+  const out=[];for(const x of present){if(!foundIds.has(x)||!desc.has(x))continue;const d=desc.get(x);
+    const toRem=D(d,dr),toTap=Math.min(...taps.map(t=>D(d,t)));if(toRem<toTap*0.8&&toRem<12)out.push(x)}
+  return out}
+let simOffer=[];
+function offerSimilar(ids){simOffer=ids;const w=$('simWrap');
+  if(!ids.length){w.style.display='none';return}
+  $('sim').textContent=`Ähnliche entfernen (${ids.length})`;w.style.display='flex'}
+
+let tapQ=Promise.resolve();
+function doWand(x,y,rerun){tapQ=tapQ.then(()=>doWandA(x,y,rerun)).catch(e=>console.error(e))}
+async function doWandA(x,y,rerun){
+  if(x<0||y<0||x>=W||y>=H)return;
+  const i0=y*W+x;
+  if(!rerun&&label[i0]){const id=label[i0];removeId(id);offerSimilar(similarFinds(id));msg('Bereich entfernt.');req(false);return}
+  const sc=seedAt(x,y);let tol=+$('tol').value;
+  const starts=[];
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H)starts.push(yy*W+xx)}
+  let reg=grow(starts,sc,tol*tol);
+  // hold barely differs from the wall (dark navy on dark grey …): narrow the tolerance by itself
+  while(reg.count>N*0.03&&tol>5){tol=Math.max(5,tol*0.75);reg=grow(starts,sc,tol*tol)}
+  autoTol=tol<+$('tol').value?tol:0;
+  if(!reg.count){gen++;stamp[i0]=gen;reg={count:1,x0:x,y0:y,x1:x,y1:y,g:gen}}
+  if(reg.count<=N*0.2)expand(reg,[sc],tol);
+  if(reg.count>N*0.2){
+    if(!rerun)lastOp=null;
+    msg('Das ist eher Wand als ein Griff – genauer auf den Griff tippen (ggf. hineinzoomen) oder Toleranz verringern.',true);
+    req(false);return;
+  }
+  // colour tones for "Alle" come from the colour region only (the model's outline also contains shadow edges)
+  const rs0=regionSeeds(reg),d0=regDesc(reg);
+  reg=await refineWithAI(reg,x,y,[sc],tol);
+  const op={idx:[],prev:[]};
+  const id=nextId;
+  commitRegion(reg,op,[sc]);
+  const rs=rs0.filter(r=>r.c===sc.c&&(!sc.c||r.C>=sc.C*0.6)); /* shaded parts of a hold look like shadow on the wall */ seedOf.set(id,[sc,...rs]);if(d0)desc.set(id,d0);lastSeed=sc;
+  if(pushOp(op))lastOp={kind:'wand',x,y,len:undoStack.length};
+  updateButtons();
+  if(reg.count>N*0.08)msg('Der Bereich ist recht groß – falls zu viel farbig ist: Toleranz verringern.',true);
+  else if(reg.count<30)msg('Nur sehr wenig erfasst – Toleranz erhöhen.',true);
+  else if(autoTol)msg(`Griff markiert – er hebt sich kaum von der Wand ab, deshalb wurde die Toleranz dafür auf ${Math.round(autoTol)} verringert.`);
+  else msg('Griff markiert. Weiter antippen – oder oben links auf „Alle“, um alle Griffe dieser Farbe zu finden.');
+  req(false);
+}
+
+// a real hold differs clearly from what surrounds it; a patch of a similar-coloured volume does not
+function standsOut(reg,seeds,tol){
+  const d=Math.max(4,Math.round(Math.max(W,H)/250)),D=2*d;
+  const lx=reg.x0-D,ly=reg.y0-D,w=reg.x1-reg.x0+1+2*D,h=reg.y1-reg.y0+1+2*D;
+  const m=new Uint8Array(w*h);
+  for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++)if(stamp[y*W+x]===reg.g)m[(y-ly)*w+(x-lx)]=1;
+  // look at a band a little away from the hold, so its own edge and shadow don't count
+  const inner=morph(m,w,h,d,true),dm=morph(m,w,h,D,true),lim=(tol*1.25)**2;
+  let ring=0,near=0;const rL=[],rA=[],rB=[];
+  let cL=0,cA=0,cB=0,cn=0;
+  for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===reg.g){cL+=Lc[i];cA+=Ac[i];cB+=Bc[i];cn++}}
+  cL/=cn;cA/=cn;cB/=cn;
+  for(let y=0;y<h;y++){const gy=y+ly;if(gy<0||gy>=H)continue;
+    for(let x=0;x<w;x++){const gx=x+lx;if(gx<0||gx>=W)continue;const k=y*w+x;if(!dm[k]||inner[k])continue;
+      const i=gy*W+gx;ring++;rL.push(Lc[i]);rA.push(Ac[i]);rB.push(Bc[i]);
+      for(const s of seeds){if(d2(i,s)<=lim){near++;break}}}}
+  if(!ring)return true;
+  if(near/ring>=0.5)return false;
+  const med=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]};
+  return Math.sqrt(d2v(med(rL),med(rA),med(rB),mkSeed(cL,cA,cB)))>=tol*0.9;
+}
+// white/cream holds: a grey volume or panel has similar colour, but never the bright highlights of a white hold
+function brightEnough(reg,seeds,tol){
+  const pale=seeds.filter(s=>!s.c&&s.L>65);if(!pale.length)return true;
+  let top=0;for(const s of pale)top=Math.max(top,s.L);
+  const v=[];for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===reg.g)v.push(Lc[i])}
+  if(v.length<20)return true;v.sort((p,q)=>p-q);
+  return v[Math.floor(v.length*0.9)]>=top-tol*0.5;
+}
+// a shaded wall can carry a faint tint of the hold's colour; a real hold is clearly coloured on average
+function colourfulEnough(reg,sc){
+  if(!sc.c)return true;let sum=0,n=0;
+  for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===reg.g){sum+=Cn[i];n++}}
+  return !n||sum/n>=sc.C*0.45;
+}
+function doAll(){if(!lastSeed)return;tapQ=tapQ.then(()=>doAllA()).catch(e=>console.error(e))}
+function doAllA(){return new Promise(done=>{
+  busy(true);
+  setTimeout(async()=>{
+    // colours of all holds tapped so far (that are still selected)
+    const present=new Set();for(let i=0;i<N;i++)if(label[i])present.add(label[i]);
+    let seeds=[...seedOf].filter(([id])=>present.has(id)).flatMap(([,s])=>s);
+    if(!seeds.length)seeds=[lastSeed];
+    const sc=seeds[0],tol=autoTol||+$('tol').value,t2=tol*tol;
+    const okAny=i=>{for(const s of seeds)if(ok(i,s,t2))return true;return false};
+    let m=new Uint8Array(N);
+    for(let i=0;i<N;i++)if(label[i]===0&&okAny(i))m[i]=1;
+    // remove speckles (opening)
+    const sw=W,sh=H;m=morph(morph(m,sw,sh,1,false),sw,sh,1,true);
+    const minA=Math.max(80,Math.round(N*0.00015));
+    const op={idx:[],prev:[]},cands=[];let found=0;const g0=gen+1;
+    for(let i=0;i<N;i++){
+      if(!m[i]||stamp[i]>=g0)continue;
+      const reg=grow([i],sc,t2,m);
+      // skip specks, and big areas at the photo's edge (mats, wall paint, ceiling)
+      const edge=reg.x0===0||reg.y0===0||reg.x1===W-1||reg.y1===H-1;
+      const mat=edge&&(reg.x1-reg.x0)>2.5*(reg.y1-reg.y0)&&reg.count>N*0.0003;
+      if(reg.count>=minA&&reg.count<N*0.05&&!(edge&&reg.count>N*0.012)&&!mat&&brightEnough(reg,seeds,tol)&&colourfulEnough(reg,sc)&&standsOut(reg,seeds,tol)){const c0=reg.count;expand(reg,seeds,tol);
+        // after following the shading: a long flat strip at the photo's edge is a mat, not a hold
+        const edge2=reg.x0===0||reg.y0===0||reg.x1===W-1||reg.y1===H-1;
+        const mat2=edge2&&(reg.x1-reg.x0)>2.5*(reg.y1-reg.y0)&&reg.count>N*0.0003;
+        if(!mat2)cands.push(regPixels(reg))}
+    }
+    // outlines by the model, one candidate after another
+    let k=0;
+    for(const pix of cands){k++;let reg=restamp(pix);
+      if(samState==='ready'){
+        if(cands.length>3)msg(`KI zeichnet Umrisse nach … ${k}/${cands.length}`);
+        let cx=0,cy=0;for(const i of pix){cx+=i%W;cy+=(i/W)|0}cx/=pix.length;cy/=pix.length;
+        let best=pix[0],bd=1e18;for(const i of pix){const dx=i%W-cx,dy=((i/W)|0)-cy,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=i}}
+        reg=await refineWithAI(reg,best%W,(best/W)|0,seeds,tol)}
+      {const d=regDesc(reg),id=nextId;if(commitRegion(reg,op,seeds)){found++;foundIds.add(id);if(d)desc.set(id,d)}}}
+    if(pushOp(op))lastOp={kind:'all',len:undoStack.length};
+    busy(false);
+    msg(found?`${found} weitere Bereiche markiert. Falsche einfach antippen, dann verschwinden sie.`:'Keine weiteren Bereiche dieser Farbe gefunden – evtl. Toleranz erhöhen.',!found);
+    req(false);done();
+  },20);
+})}
+
+// ---------- brush ----------
+let stroke=null;
+function paintAt(x,y){
+  const r=Math.max(1,(+$('bs').value/2)/s),r2=r*r,add=mode!=='erase';
+  const xa=Math.max(0,Math.floor(x-r)),xb=Math.min(W-1,Math.ceil(x+r)),ya=Math.max(0,Math.floor(y-r)),yb=Math.min(H-1,Math.ceil(y+r));
+  for(let yy=ya;yy<=yb;yy++)for(let xx=xa;xx<=xb;xx++){
+    const dx=xx-x,dy=yy-y;if(dx*dx+dy*dy>r2)continue;
+    const i=yy*W+xx,v=label[i];
+    if(add&&v===0){
+      if(stroke.seeds){let hit=false;for(const sd of stroke.seeds)if(d2(i,sd)<=stroke.lim){hit=true;break}
+        if(!hit){stroke.skip++;continue}}
+      stroke.op.idx.push(i);stroke.op.prev.push(0);label[i]=stroke.id}
+    else if(!add&&v!==0){stroke.op.idx.push(i);stroke.op.prev.push(v);label[i]=0}
+  }
+}
+// smart brush: paint only pixels in the colour of the holds already selected (or of the spot where the stroke starts)
+function setBrushSeeds(q){
+  const present=new Set();for(let i=0;i<N;i++)if(label[i])present.add(label[i]);
+  let seeds=[...seedOf].filter(([id])=>present.has(id)).flatMap(([,v])=>v);
+  if(!seeds.length){const x=Math.max(0,Math.min(W-1,Math.round(q.x))),y=Math.max(0,Math.min(H-1,Math.round(q.y)));seeds=[seedAt(x,y)]}
+  stroke.seeds=seeds;stroke.lim=(+$('tol').value*1.8)**2;
+}
+function strokeTo(x,y){
+  const r=Math.max(1,(+$('bs').value/2)/s);
+  if(stroke.lx==null)paintAt(x,y);
+  else{const d=Math.hypot(x-stroke.lx,y-stroke.ly),n=Math.max(1,Math.ceil(d/(r/2)));
+    for(let k=1;k<=n;k++)paintAt(stroke.lx+(x-stroke.lx)*k/n,stroke.ly+(y-stroke.ly)*k/n)}
+  stroke.lx=x;stroke.ly=y;req(true);
+}
+function endStroke(){if(!stroke)return;
+  if(stroke.seeds&&!stroke.op.idx.length&&stroke.skip>50)msg('Der intelligente Pinsel malt nur in der Griff-Farbe. Zum freien Malen den normalen Pinsel nehmen.');if(pushOp(stroke.op))lastOp=null;stroke=null;$('ring').style.display='none';req(false)}
+
+// ---------- view / gestures ----------
+function apply(){cv.style.transform=`translate(${tx}px,${ty}px) scale(${s})`}
+function fit(){if(!N)return;const r=stage.getBoundingClientRect();s=Math.min(r.width/W,r.height/H);tx=(r.width-W*s)/2;ty=(r.height-H*s)/2;apply()}
+function fitS(){const r=stage.getBoundingClientRect();return Math.min(r.width/W,r.height/H)}
+function zoomAt(cx,cy,f){const ns=Math.min(8,Math.max(fitS()*0.5,s*f));const px=(cx-tx)/s,py=(cy-ty)/s;s=ns;tx=cx-px*s;ty=cy-py*s;apply()}
+const local=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const toImg=p=>({x:(p.x-tx)/s,y:(p.y-ty)/s});
+const ro=new ResizeObserver(()=>fit());ro.observe(stage);
+
+const ptrs=new Map();let gest=null;
+function showRing(p){const ring=$('ring'),d=+$('bs').value;ring.style.width=ring.style.height=d+'px';ring.style.left=(p.x-d/2)+'px';ring.style.top=(p.y-d/2)+'px';ring.style.display='block'}
+stage.addEventListener('pointerdown',e=>{
+  if(!N||e.target.closest('.ov'))return;
+  $('nextWrap').style.display='none';$('simWrap').style.display='none';
+  stage.setPointerCapture(e.pointerId);
+  const p=local(e);ptrs.set(e.pointerId,p);
+  if(ptrs.size===1){
+    const pan=e.button!==0||e.shiftKey;
+    gest={type:pan?'pan':(mode==='wand'?'tap':'paint'),sx:p.x,sy:p.y,tx0:tx,ty0:ty};
+    if(gest.type==='paint'){stroke={id:nextId++,op:{idx:[],prev:[]},lx:null,ly:null,skip:0};const q=toImg(p);
+      if(mode==='smart')setBrushSeeds(q);
+      strokeTo(q.x,q.y);showRing(p)}
+  }else if(ptrs.size===2){
+    endStroke();
+    const [a,b]=[...ptrs.values()];
+    gest={type:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,s0:s,tx0:tx,ty0:ty};
+  }
+});
+stage.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)||!gest)return;
+  const p=local(e);ptrs.set(e.pointerId,p);
+  if(gest.type==='pinch'&&ptrs.size>=2){
+    const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    const ns=Math.min(8,Math.max(fitS()*0.5,gest.s0*d/gest.d0));
+    const ix=(gest.mx-gest.tx0)/gest.s0,iy=(gest.my-gest.ty0)/gest.s0;
+    s=ns;tx=mx-ix*s;ty=my-iy*s;apply();return;
+  }
+  if(gest.type==='tap'&&Math.hypot(p.x-gest.sx,p.y-gest.sy)>8)gest.type='pan';
+  if(gest.type==='pan'){tx=gest.tx0+p.x-gest.sx;ty=gest.ty0+p.y-gest.sy;apply()}
+  else if(gest.type==='paint'){const q=toImg(p);strokeTo(q.x,q.y);showRing(p)}
+});
+function up(e){
+  if(!ptrs.has(e.pointerId))return;
+  ptrs.delete(e.pointerId);
+  if(!gest)return;
+  if(gest.type==='tap'&&e.type==='pointerup'){const q=toImg(local(e));doWand(Math.floor(q.x),Math.floor(q.y),false)}
+  if(gest.type==='paint')endStroke();
+  if(ptrs.size===0)gest=null;else if(gest.type==='pinch')gest={type:'none'};
+}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{if(!N)return;e.preventDefault();const p=local(e);zoomAt(p.x,p.y,Math.exp(-e.deltaY*0.0015))},{passive:false});
+const center=()=>{const r=stage.getBoundingClientRect();return[r.width/2,r.height/2]};
+$('zin').addEventListener('click',()=>zoomAt(...center(),1.4));
+$('zout').addEventListener('click',()=>zoomAt(...center(),1/1.4));
+$('zfit').addEventListener('click',fit);
+
+// ---------- controls ----------
+const hints={wand:'<b>Aktuelles Werkzeug – Antippen:</b> Jeden Griff des Boulders einmal antippen. Nochmal tippen entfernt ihn wieder.',
+  smart:'<b>Aktuelles Werkzeug – intelligenter Pinsel:</b> Über Griffränder oder fehlende Stellen malen. Er färbt nur Stellen in der Farbe der markierten Griffe – die Wand daneben bleibt grau.',
+  add:'<b>Aktuelles Werkzeug – Pinsel:</b> Malt frei alles farbig, was du überstreichst (z.B. Farbzettel auf gleichfarbiger Wand).',
+  erase:'<b>Aktuelles Werkzeug – Radierer:</b> Mit einem Finger über Stellen malen, die wieder schwarzweiß werden sollen.'};
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;
+  for(const x of $('modes').children)x.classList.toggle('on',x===b);
+  stage.className='stage '+(mode==='wand'?'wand':'paint');$('hint').innerHTML=hints[mode];$('bsRow').hidden=mode==='wand';
+  msg({wand:'Antippen: Griffe antippen',smart:'Intelligenter Pinsel: malt nur in der Griff-Farbe',add:'Pinsel: malt frei',erase:'Radierer: Stellen grau malen'}[mode])});
+$('hint').innerHTML=hints.wand;
+$('undo').addEventListener('click',()=>{undoRaw();msg('Rückgängig gemacht.');req(false)});
+$('all').addEventListener('click',doAll);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&undoStack.length){e.preventDefault();undoRaw();msg('Rückgängig gemacht.');req(false)}});
+$('clear').addEventListener('click',()=>{clearAll();msg('Auswahl geleert (mit „Rückgängig“ zurückholbar).')});
+function clearAll(){const op={idx:[],prev:[]};
+  for(let i=0;i<N;i++)if(label[i]){op.idx.push(i);op.prev.push(label[i]);label[i]=0}
+  pushOp(op);lastOp=null;req(false)}
+const showNext=()=>{$('simWrap').style.display='none';$('nextWrap').style.display='flex'};
+$('sim').addEventListener('click',()=>{const ids=new Set(simOffer);$('simWrap').style.display='none';if(!ids.size)return;
+  const op={idx:[],prev:[]};for(let i=0;i<N;i++)if(ids.has(label[i])){op.idx.push(i);op.prev.push(label[i]);label[i]=0}
+  pushOp(op);lastOp=null;msg(`${ids.size} ähnliche Griffe entfernt (mit „Rückgängig“ zurückholbar).`);req(false)});
+$('simX').addEventListener('click',()=>{$('simWrap').style.display='none'});
+$('next').addEventListener('click',()=>{clearAll();lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();updateButtons();
+  $('nextWrap').style.display='none';$('outWrap').style.display='none';
+  $('modes').querySelector('[data-m=wand]').click();
+  window.scrollTo({top:0,behavior:'smooth'});msg('Auswahl geleert – jetzt die Griffe des nächsten Boulders antippen.')});
+const origOn=v=>{showOrig=v;req(false)};
+$('orig').addEventListener('pointerdown',()=>origOn(true));
+$('orig').addEventListener('contextmenu',e=>e.preventDefault());
+for(const ev of ['pointerup','pointerleave','pointercancel'])$('orig').addEventListener(ev,()=>{if(showOrig)origOn(false)});
+$('orig').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')origOn(true)});
+$('orig').addEventListener('keyup',()=>origOn(false));
+
+let tolT=0;
+for(const k of sliders)$(k).addEventListener('input',()=>{
+  showVals();saveSettings();
+  if(k==='bg'||k==='fe')req(false);
+  if(k==='tol'){clearTimeout(tolT);tolT=setTimeout(()=>{
+    if(!lastOp||undoStack.length!==lastOp.len)return;
+    const lo=lastOp;undoRaw();
+    if(lo.kind==='wand')doWand(lo.x,lo.y,true);else doAll();
+  },150)}
+});
+
+// ---------- export ----------
+(async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){dl=null}})();
+async function deliver(b,name){
+  if(!dl&&window.top===window){const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),4000);msg('Gespeichert: '+name);showNext();return}
+  if(dl){try{await dl.save({filename:name,data:b});msg('Gespeichert: '+name);showNext();return}
+    catch(err){if(err&&err.code==='declined'){msg('Speichern abgebrochen.');return}}}
+  const img=$('outImg');if(img.src)URL.revokeObjectURL(img.src);
+  img.src=URL.createObjectURL(b);$('outWrap').style.display='grid';$('outWrap').scrollIntoView({behavior:'smooth',block:'start'});
+  msg('Fertig – Bild unten speichern.');showNext();
+}
+$('save').addEventListener('click',()=>{
+  if(!N)return;
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  const name=`boulderpics-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  // already prepared: hand it over right inside the tap (fastest, may even skip the confirmation)
+  if(ready&&ready.v===renderVer&&!showOrig&&!rq){deliver(ready.b,name);return}
+  if(showOrig){showOrig=false;render(false)}else if(rq){cancelAnimationFrame(rq);rq=0;render(false)}
+  msg('Bild wird vorbereitet …');
+  cv.toBlob(b=>{if(!b){msg('Export fehlgeschlagen.',true);return}ready={v:renderVer,b};deliver(b,name)},'image/jpeg',QUAL);
+});
+}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
