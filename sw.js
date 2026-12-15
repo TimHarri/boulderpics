@@ -1,6 +1,6 @@
 // BoulderPics – Service Worker: macht die App offline nutzbar.
 // Bei einer neuen Version der App nur die Versionsnummer hier erhöhen.
-const VERSION = 'boulderpics-v2';
+const VERSION = 'boulderpics-v3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'sam-worker.js', 'ort.wasm.min.js', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'
