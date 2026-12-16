@@ -61,6 +61,9 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
 .empty .pick{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 26px;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:600;font-size:18px;cursor:pointer}
 .empty p{color:#a5a5a5;margin:14px auto 0;font-size:15px;max-width:34ch}
 .empty.drag{background:#1d1d1d}
+.empty .resume{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px;min-height:52px;padding:6px 20px;border-radius:12px;background:transparent;color:#eee;border:1px solid #555;font-size:16px;font-weight:600}
+.empty .resume[hidden]{display:none}
+.empty .resume small{font-weight:400;color:#a5a5a5;font-size:13px}
 .ov{position:absolute;display:none;gap:6px}
 .ov button{background:rgba(20,20,20,.82);color:#fff;border-color:#444;min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
 .ov button:disabled{opacity:.4}
@@ -89,6 +92,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
   <div class="empty" id="empty">
     <div>
       <label class="pick">Foto wählen<input type="file" id="file" accept="image/*" hidden></label>
+      <div><button class="resume" id="resume" hidden>Letzte Bearbeitung fortsetzen<small id="resumeT"></small></button></div>
       <p>Dann die Griffe des Boulders antippen – alles andere wird schwarzweiß. Fertig als JPG für TopLogger.</p>
     </div>
   </div>
@@ -96,6 +100,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
   <div class="busy" id="busy">Rechne …</div>
   <div class="ov acts" id="acts">
     <button id="undo" disabled aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button id="redo" disabled aria-label="Wiederherstellen" title="Wiederherstellen (Strg+Y)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     <button id="all" disabled aria-label="Alle Griffe dieser Farbe finden" title="Alle Griffe dieser Farbe finden"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 11-11"/><path d="m12.5 8.5 3 3"/><path d="M17 3v3M15.5 4.5h3M20 9v2M19 10h2M10 3v2M9 4h2"/></svg>Alle</button>
     <span class="aist" id="aist" hidden></span>
   </div>
@@ -169,9 +174,11 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <p class="hint"><b>KI-Umrisse:</b> Nach dem Laden analysiert die KI das Foto im Hintergrund (Anzeige neben „Alle“). Sobald „KI bereit“ erscheint, werden Griffe mit genauem Umriss erfasst – inklusive Schattenseite, Chalk und Schraubenlöchern. Bis dahin funktioniert alles mit der Farberkennung. Wenn das Handy es unterstützt, rechnet die KI auf dem Grafikchip (Anzeige „KI bereit (GPU)“) und ist dann deutlich schneller. Beim ersten Mal werden ca. 63 MB geladen und danach auf dem Gerät gespeichert; abschalten unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Bildstil</b> (Stern-Symbol oben rechts): jedes Tippen wechselt Normal → <b>Comic</b> (flächige Farben, schwarze Linien, dicker Umriss um die Griffe) → <b>Synthwave</b> (dunkle Neon-Wand in Lila/Blau, Griffe in echter Farbe mit Neon-Leuchten) → zurück zu Normal.</p>
       <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
+      <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
+      <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
       <p class="hint"><b>Updates:</b> Gibt es eine neue Version, erscheint oben „Neue Version verfügbar“. Mit „Neu laden“ wird sie übernommen.</p>
       <p class="hint"><b>Farbzettel</b> (Schwierigkeitsgrad) direkt am Griff bleiben automatisch farbig.</p>
-      <p class="hint"><b>Bedienung:</b> Zwei Finger zum Zoomen und Verschieben, Symbol unten rechts zeigt wieder das ganze Bild. <b>Auge</b> gedrückt halten zeigt das Original. Rückgängig mit dem Pfeil oben links (am Computer auch Strg+Z).</p>
+      <p class="hint"><b>Bedienung:</b> Zwei Finger zum Zoomen und Verschieben, Symbol unten rechts zeigt wieder das ganze Bild. <b>Auge</b> gedrückt halten zeigt das Original. Rückgängig mit dem Pfeil oben links, Wiederherstellen mit dem Pfeil daneben (am Computer auch Strg+Z bzw. Strg+Y).</p>
     </div>
   </details>
 </section>
@@ -184,7 +191,7 @@ const stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d');
 const MAXS=2000;
 let style=0,cO=null,cG=null,ringA=null,ringB=null,sV=null,sE=null,rowM=null,lastNeon=null,W=0,H=0,N=0,orig,gray,Lc,Ac,Bc,Pa,Pb,Cn,A0=0,B0=0,label,alpha,tmp,stamp,queue,idata,out;
 let gen=0,nextId=1,mode='wand',s=1,tx=0,ty=0,showOrig=false;
-let undoStack=[],lastOp=null,lastSeed=null,dl=null,seedOf=new Map(),desc=new Map(),foundIds=new Set(),autoTol=0;
+let undoStack=[],redoStack=[],lastOp=null,lastSeed=null,dl=null,seedOf=new Map(),desc=new Map(),foundIds=new Set(),autoTol=0;
 
 let msgT=0;
 const msg=(t,warn)=>{const m=$('msg');m.textContent=t||'';m.classList.toggle('warn',!!warn);m.classList.toggle('show',!!t);clearTimeout(msgT);if(t)msgT=setTimeout(()=>m.classList.remove('show'),warn?6000:3500)};
@@ -207,10 +214,11 @@ stage.addEventListener('dragover',e=>{e.preventDefault();$('empty').classList.ad
 stage.addEventListener('dragleave',()=>$('empty').classList.remove('drag'));
 stage.addEventListener('drop',e=>{e.preventDefault();$('empty').classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))load(f)});
 
-function load(f){
+function load(f,after){
   const url=URL.createObjectURL(f),img=new Image();
   busy(true);
-  img.onload=()=>{setTimeout(()=>{prepare(img);URL.revokeObjectURL(url);busy(false)},20)};
+  img.onload=()=>{setTimeout(()=>{prepare(img);URL.revokeObjectURL(url);busy(false);
+    if(after)after();else{DB.put('photo',{blob:f,t:Date.now()}).catch(()=>{});saveNow()}},20)};
   img.onerror=()=>{busy(false);msg('Das Bild konnte nicht geöffnet werden.',true)};
   img.src=url;
 }
@@ -241,7 +249,7 @@ function prepare(img){
    // Cn: how colourful a pixel is compared with the photo's grey; the colour comparison itself uses the raw values
    for(let i=0;i<N;i++){const Ld=Math.max(Lc[i],20);Pa[i]=Ac[i]/Ld;Pb[i]=Bc[i]/Ld;Cn[i]=Math.hypot(Ac[i]-A0,Bc[i]-B0)}}
   idata=ctx.createImageData(W,H);out=idata.data;
-  gen=0;nextId=1;undoStack=[];lastOp=null;lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();
+  gen=0;nextId=1;undoStack=[];redoStack=[];lastOp=null;newBoulder();lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();
   $('empty').style.display='none';cv.style.display='block';for(const id of ['zoom','acts','eye','modes'])$(id).style.display='flex';$('outWrap').style.display='none';$('nextWrap').style.display='none';$('simWrap').style.display='none';
   cO=cG=ringA=ringB=sV=sE=rowM=lastNeon=null;if(style)buildStyle();
   for(const id of ['orig','comic','clear','save','share'])$(id).disabled=false;
@@ -385,7 +393,7 @@ function render(fast){
     out[j+3]=255;
   }
   ctx.putImageData(idata,0,0);
-  renderVer++;if(!fast)scheduleEncode();
+  renderVer++;if(!fast){scheduleEncode();scheduleSave()}
 }
 let rq=0,rqFast=false;
 const req=fast=>{rqFast=fast;if(!rq)rq=requestAnimationFrame(()=>{rq=0;render(rqFast)})};
@@ -454,6 +462,37 @@ async function refineWithAI(reg,px,py,seeds,tol){
   if(fit<mr.count*0.4)return fail();
   for(const i of cPix)if(stamp[i]!==mr.g){stamp[i]=mr.g;mr.count++;const x=i%W,y=(i/W)|0;if(x<mr.x0)mr.x0=x;if(x>mr.x1)mr.x1=x;if(y<mr.y0)mr.y0=y;if(y>mr.y1)mr.y1=y}
   mr.ai=true;return mr}
+
+// ---------- Toleranz pro Griff-Farbe ----------
+// the first tap of a boulder decides its colour; the tolerance last used for that colour is suggested
+const CLS={rot:'Rot',orange:'Orange',gelb:'Gelb',hellgruen:'Hellgrün',gruen:'Grün',tuerkis:'Türkis',blau:'Blau',lila:'Lila',pink:'Pink',weiss:'Weiß',grau:'Grau',schwarz:'Schwarz'};
+function holdClass(sc){
+  if(!sc.c)return sc.L>68?'weiss':sc.L<38?'schwarz':'grau';
+  let h=Math.atan2(sc.b-B0,sc.a-A0)*57.29578;if(h<0)h+=360;
+  // limits measured on the gym's own photos (hue relative to the photo's grey); red and pink overlap, pink is lighter
+  if(h<12||h>=335)return 'pink';
+  if(h<24)return sc.L>=44?'pink':'rot';
+  if(h<38)return 'rot';
+  if(h<62)return 'orange';
+  if(h<115)return 'gelb';
+  if(h<158)return sc.L>=50?'hellgruen':'gruen';
+  if(h<235)return 'tuerkis';
+  if(h<290)return 'blau';
+  return 'lila';
+}
+let curCls=null,tolTouched=false,tolMem={};
+try{tolMem=JSON.parse(localStorage.getItem('bp-tolcol')||'{}')}catch(e){}
+const TOLDEF=18;
+function applyTolFor(sc){
+  const cls=holdClass(sc);curCls=cls;window.__lastCls=cls;
+  if(tolTouched)return '';
+  const t=tolMem[cls]!=null?tolMem[cls]:TOLDEF;
+  if(+$('tol').value===t)return '';
+  $('tol').value=t;showVals();saveSettings();
+  return tolMem[cls]!=null?` Toleranz ${t} (zuletzt bei ${CLS[cls]}).`:` Toleranz ${t} (Standard).`;
+}
+function rememberTol(){if(!curCls)return;tolMem[curCls]=+$('tol').value;try{localStorage.setItem('bp-tolcol',JSON.stringify(tolMem))}catch(e){}}
+const newBoulder=()=>{curCls=null;tolTouched=false};
 
 // ---------- colour logic ----------
 function seedAt(x,y){
@@ -656,14 +695,22 @@ function addTags(m,w,h,lx,ly,id,op,seeds){
   return added;
 }
 
-function pushOp(op){if(!op.idx.length)return false;undoStack.push(op);if(undoStack.length>40)undoStack.shift();updateButtons();return true}
+function pushOp(op){if(!op.idx.length)return false;undoStack.push(op);redoStack=[];if(undoStack.length>40)undoStack.shift();updateButtons();return true}
 function undoRaw(){
   const op=undoStack.pop();if(!op)return;
-  for(let k=op.idx.length-1;k>=0;k--)label[op.idx[k]]=op.prev[k];
+  // remember what was there, so "Wiederherstellen" can put it back
+  const nx=new Int32Array(op.idx.length);
+  for(let k=op.idx.length-1;k>=0;k--){const i=op.idx[k];nx[k]=label[i];label[i]=op.prev[k]}
+  op.next=nx;redoStack.push(op);if(redoStack.length>40)redoStack.shift();
   if(lastOp&&lastOp.len>undoStack.length)lastOp=null;
   updateButtons();
 }
-function updateButtons(){$('undo').disabled=!undoStack.length;$('all').disabled=!lastSeed}
+function redoRaw(){
+  const op=redoStack.pop();if(!op)return;
+  for(let k=0;k<op.idx.length;k++)label[op.idx[k]]=op.next[k];
+  undoStack.push(op);lastOp=null;updateButtons();
+}
+function updateButtons(){$('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;$('all').disabled=!lastSeed}
 
 function removeId(id){
   const op={idx:[],prev:[]};
@@ -689,7 +736,7 @@ async function doWandA(x,y,rerun){
   if(x<0||y<0||x>=W||y>=H)return;
   const i0=y*W+x;
   if(!rerun&&label[i0]){const id=label[i0];removeId(id);offerSimilar(similarFinds(id));msg('Bereich entfernt.');req(false);return}
-  const sc=seedAt(x,y);let tol=+$('tol').value;
+  const sc=seedAt(x,y);const tolNote=(!rerun&&!curCls)?applyTolFor(sc):'';let tol=+$('tol').value;
   const starts=[];
   for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H)starts.push(yy*W+xx)}
   let reg=grow(starts,sc,tol*tol);
@@ -715,7 +762,7 @@ async function doWandA(x,y,rerun){
   if(reg.count>N*0.08)msg('Der Bereich ist recht groß – falls zu viel farbig ist: Toleranz verringern.',true);
   else if(reg.count<30)msg('Nur sehr wenig erfasst – Toleranz erhöhen.',true);
   else if(autoTol)msg(`Griff markiert – er hebt sich kaum von der Wand ab, deshalb wurde die Toleranz dafür auf ${Math.round(autoTol)} verringert.`);
-  else msg('Griff markiert. Weiter antippen – oder oben links auf „Alle“, um alle Griffe dieser Farbe zu finden.');
+  else msg('Griff markiert. Weiter antippen – oder oben links auf „Alle“, um alle Griffe dieser Farbe zu finden.'+tolNote);
   req(false);
 }
 
@@ -897,9 +944,12 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   msg({wand:'Antippen: Griffe antippen',smart:'Intelligenter Pinsel: malt nur in der Griff-Farbe',add:'Pinsel: malt frei',erase:'Radierer: Stellen grau malen'}[mode])});
 $('hint').innerHTML=hints.wand;
 $('undo').addEventListener('click',()=>{undoRaw();msg('Rückgängig gemacht.');req(false)});
+$('redo').addEventListener('click',()=>{redoRaw();msg('Wiederhergestellt.');req(false)});
 $('all').addEventListener('click',doAll);
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&undoStack.length){e.preventDefault();undoRaw();msg('Rückgängig gemacht.');req(false)}});
-$('clear').addEventListener('click',()=>{clearAll();msg('Auswahl geleert (mit „Rückgängig“ zurückholbar).')});
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+  if(k==='z'&&!e.shiftKey&&undoStack.length){e.preventDefault();undoRaw();msg('Rückgängig gemacht.');req(false)}
+  else if((k==='y'||(k==='z'&&e.shiftKey))&&redoStack.length){e.preventDefault();redoRaw();msg('Wiederhergestellt.');req(false)}});
+$('clear').addEventListener('click',()=>{clearAll();newBoulder();msg('Auswahl geleert (mit „Rückgängig“ zurückholbar).')});
 function clearAll(){const op={idx:[],prev:[]};
   for(let i=0;i<N;i++)if(label[i]){op.idx.push(i);op.prev.push(label[i]);label[i]=0}
   pushOp(op);lastOp=null;req(false)}
@@ -909,7 +959,7 @@ $('sim').addEventListener('click',()=>{const ids=new Set(simOffer);$('simWrap').
   const op={idx:[],prev:[]};for(let i=0;i<N;i++)if(ids.has(label[i])){op.idx.push(i);op.prev.push(label[i]);label[i]=0}
   pushOp(op);lastOp=null;msg(`${ids.size} ähnliche Griffe entfernt (mit „Rückgängig“ zurückholbar).`);req(false)});
 $('simX').addEventListener('click',()=>{$('simWrap').style.display='none'});
-$('next').addEventListener('click',()=>{clearAll();lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();updateButtons();
+$('next').addEventListener('click',()=>{clearAll();newBoulder();lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();updateButtons();
   $('nextWrap').style.display='none';$('outWrap').style.display='none';
   $('modes').querySelector('[data-m=wand]').click();
   window.scrollTo({top:0,behavior:'smooth'});msg('Auswahl geleert – jetzt die Griffe des nächsten Boulders antippen.')});
@@ -931,12 +981,48 @@ let tolT=0;
 for(const k of sliders)$(k).addEventListener('input',()=>{
   showVals();saveSettings();
   if(k==='bg'||k==='fe'||k==='vb')req(false);
-  if(k==='tol'){clearTimeout(tolT);tolT=setTimeout(()=>{
+  if(k==='tol'){tolTouched=true;rememberTol();clearTimeout(tolT);tolT=setTimeout(()=>{
     if(!lastOp||undoStack.length!==lastOp.len)return;
     const lo=lastOp;undoRaw();
     if(lo.kind==='wand')doWand(lo.x,lo.y,true);else doAll();
   },150)}
 });
+
+// ---------- automatisch sichern ----------
+// photo and selection are kept on the phone (IndexedDB), so closing the app or an update loses nothing.
+// The selection is stored as runs (start, length, id): a few KB instead of several MB.
+const DB=(()=>{let p=null;
+  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('boulderpics',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{get:k=>tx('readonly',st=>st.get(k)),put:(k,v)=>tx('readwrite',st=>st.put(v,k))}})();
+let saveT=0,restoring=false;
+function snapshot(){
+  const runs=[];for(let i=0;i<N;){const v=label[i];if(!v){i++;continue}let j=i+1;while(j<N&&label[j]===v)j++;runs.push(i,j-i,v);i=j}
+  return{W,H,runs:Int32Array.from(runs),nextId,seedOf:[...seedOf],desc:[...desc],foundIds:[...foundIds],lastSeed,curCls,tol:+$('tol').value,t:Date.now()}}
+function saveNow(){clearTimeout(saveT);saveT=0;if(!N||restoring)return Promise.resolve();try{return DB.put('state',snapshot()).catch(()=>{})}catch(e){return Promise.resolve()}}
+function scheduleSave(){if(!N||restoring)return;clearTimeout(saveT);saveT=setTimeout(saveNow,1200)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&saveT)saveNow()});
+window.addEventListener('pagehide',()=>{if(saveT)saveNow()});
+async function resume(){
+  let ph,st;try{ph=await DB.get('photo');st=await DB.get('state')}catch(e){}
+  if(!ph||!ph.blob){msg('Keine gespeicherte Bearbeitung gefunden.',true);return}
+  restoring=true;
+  load(ph.blob,()=>{
+    if(st&&st.W===W&&st.H===H){const r=st.runs;for(let k=0;k<r.length;k+=3)label.fill(r[k+2],r[k],r[k]+r[k+1]);
+      nextId=st.nextId;seedOf=new Map(st.seedOf);desc=new Map(st.desc);foundIds=new Set(st.foundIds);lastSeed=st.lastSeed;curCls=st.curCls||null;
+      if(st.tol){$('tol').value=st.tol;showVals()}
+      updateButtons();render(false);msg('Letzte Bearbeitung wiederhergestellt.')}
+    restoring=false;
+  });
+}
+$('resume').addEventListener('click',resume);
+(async()=>{try{
+  if(sessionStorage.getItem('bp-resume')){sessionStorage.removeItem('bp-resume');resume();return}
+  const st=await DB.get('state'),ph=await DB.get('photo');
+  if(N||!ph||!st||!st.runs||!st.runs.length)return;
+  const d=new Date(st.t),p2=n=>String(n).padStart(2,'0');
+  $('resumeT').textContent=`vom ${p2(d.getDate())}.${p2(d.getMonth()+1)}. um ${p2(d.getHours())}:${p2(d.getMinutes())} Uhr`;
+  $('resume').hidden=false}catch(e){}})();
 
 // ---------- export ----------
 (async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){dl=null}})();
@@ -977,8 +1063,8 @@ $('save').addEventListener('click',()=>{
 if('serviceWorker' in navigator)window.addEventListener('load',async()=>{try{
   const reg=await navigator.serviceWorker.register('sw.js');let want=false;
   const offer=w=>{if(!w||!navigator.serviceWorker.controller)return;
-    $('updTxt').textContent=N?'Neue Version verfügbar – die aktuelle Bearbeitung geht beim Neuladen verloren.':'Neue Version von BoulderPics verfügbar.';
-    $('upd').hidden=false;$('updGo').onclick=()=>{want=true;$('updGo').disabled=true;w.postMessage('skip')}};
+    $('updTxt').textContent=N?'Neue Version verfügbar – deine Bearbeitung bleibt erhalten.':'Neue Version von BoulderPics verfügbar.';
+    $('upd').hidden=false;$('updGo').onclick=async()=>{want=true;$('updGo').disabled=true;if(N){try{sessionStorage.setItem('bp-resume','1')}catch(e){}await saveNow()}w.postMessage('skip')}};
   if(reg.waiting)offer(reg.waiting);
   reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')offer(w)})});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(want)location.reload()});
