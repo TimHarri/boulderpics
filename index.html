@@ -146,6 +146,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
   <details>
     <summary>Weitere Einstellungen</summary>
     <div>
+      <label class="sl"><span>Farben verstärken <output id="vbV"></output></span><input type="range" id="vb" min="0" max="100" step="5" value="0"></label>
       <label class="sl"><span>Helligkeit Hintergrund <output id="bgV"></output></span><input type="range" id="bg" min="30" max="100" value="100"></label>
       <label class="sl"><span>Weiche Kanten <output id="feV"></output></span><input type="range" id="fe" min="0" max="4" value="1"></label>
       <label class="chk"><input type="checkbox" id="tags" checked> Farbzettel (Schwierigkeitsgrad) am Griff farbig lassen</label>
@@ -165,6 +166,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
         <li><b>Speichern</b> mit dem roten Symbol oben rechts – oder <b>Teilen</b> (Symbol daneben), um das Bild direkt an eine andere App zu schicken. Danach kannst du mit <b>Nächster Boulder auf diesem Foto</b> direkt den nächsten Boulder auf demselben Foto bearbeiten.</li>
       </ol>
       <p class="hint"><b>KI-Umrisse:</b> Nach dem Laden analysiert die KI das Foto im Hintergrund (Anzeige neben „Alle“). Sobald „KI bereit“ erscheint, werden Griffe mit genauem Umriss erfasst – inklusive Schattenseite, Chalk und Schraubenlöchern. Bis dahin funktioniert alles mit der Farberkennung. Wenn das Handy es unterstützt, rechnet die KI auf dem Grafikchip (Anzeige „KI bereit (GPU)“) und ist dann deutlich schneller. Beim ersten Mal werden ca. 63 MB geladen und danach auf dem Gerät gespeichert; abschalten unter „Weitere Einstellungen“.</p>
+      <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
       <p class="hint"><b>Updates:</b> Gibt es eine neue Version, erscheint oben „Neue Version verfügbar“. Mit „Neu laden“ wird sie übernommen.</p>
       <p class="hint"><b>Farbzettel</b> (Schwierigkeitsgrad) direkt am Griff bleiben automatisch farbig.</p>
       <p class="hint"><b>Bedienung:</b> Zwei Finger zum Zoomen und Verschieben, Symbol unten rechts zeigt wieder das ganze Bild. <b>Auge</b> gedrückt halten zeigt das Original. Rückgängig mit dem Pfeil oben links (am Computer auch Strg+Z).</p>
@@ -187,8 +189,8 @@ const msg=(t,warn)=>{const m=$('msg');m.textContent=t||'';m.classList.toggle('wa
 const busy=on=>{$('busy').style.display=on?'block':'none'};
 
 // ---------- settings ----------
-const sliders=['tol','bs','bg','fe'];
-const fmt={tol:v=>v,bs:v=>v+' px',bg:v=>v+' %',fe:v=>v==0?'aus':v};
+const sliders=['tol','bs','bg','fe','vb'];
+const fmt={tol:v=>v,bs:v=>v+' px',bg:v=>v+' %',fe:v=>v==0?'aus':v,vb:v=>v==0?'aus':v+' %'};
 try{const st=JSON.parse(localStorage.getItem('bf-settings2')||'{}');for(const k of sliders)if(st[k]!=null)$(k).value=st[k];if(st.tags!=null)$('tags').checked=st.tags;if(st.aion!=null)$('aion').checked=st.aion}catch(e){}
 const saveSettings=()=>{try{const o={};for(const k of sliders)o[k]=$(k).value;o.tags=$('tags').checked;o.aion=$('aion').checked;localStorage.setItem('bf-settings2',JSON.stringify(o))}catch(e){}};
 $('tags').addEventListener('change',saveSettings);
@@ -265,12 +267,25 @@ function render(fast){
   if(showOrig){out.set(orig);ctx.putImageData(idata,0,0);return}
   for(let i=0;i<N;i++)alpha[i]=label[i]?255:0;
   const fe=fast?0:+$('fe').value;if(fe)blur(alpha,fe);
-  const k=+$('bg').value/100;
+  const k=+$('bg').value/100,vb=+$('vb').value/100;
+  // "Farben verstärken": dark holds get a little lighter (gamma on brightness), all holds more saturated;
+  // the boost is limited per pixel so no channel clips and the hue stays the same
+  let lut=null;const sat=1+0.9*vb;
+  if(vb){lut=new Float32Array(256);const gm=1-0.3*vb;for(let v=0;v<256;v++)lut[v]=255*Math.pow(v/255,gm)}
+  let r,gg,b;
   for(let i=0,j=0;i<N;i++,j+=4){
     const a=alpha[i],g=gray[i]*k;
-    if(a===0){out[j]=out[j+1]=out[j+2]=g}
-    else if(a===255){out[j]=orig[j];out[j+1]=orig[j+1];out[j+2]=orig[j+2]}
-    else{const t=a/255,u=1-t;out[j]=orig[j]*t+g*u;out[j+1]=orig[j+1]*t+g*u;out[j+2]=orig[j+2]*t+g*u}
+    if(a===0){out[j]=out[j+1]=out[j+2]=g;out[j+3]=255;continue}
+    r=orig[j];gg=orig[j+1];b=orig[j+2];
+    if(lut){const y=0.299*r+0.587*gg+0.114*b;
+      if(y>0.5){const y2=lut[y|0]+(lut[Math.min(255,(y|0)+1)]-lut[y|0])*(y-(y|0)),m=y2/y;
+        let f=sat;const dr=r*m-y2,dg=gg*m-y2,db=b*m-y2;
+        if(dr>0.01)f=Math.min(f,(255-y2)/dr);else if(dr<-0.01)f=Math.min(f,y2/-dr);
+        if(dg>0.01)f=Math.min(f,(255-y2)/dg);else if(dg<-0.01)f=Math.min(f,y2/-dg);
+        if(db>0.01)f=Math.min(f,(255-y2)/db);else if(db<-0.01)f=Math.min(f,y2/-db);
+        r=y2+dr*f;gg=y2+dg*f;b=y2+db*f}}
+    if(a===255){out[j]=r;out[j+1]=gg;out[j+2]=b}
+    else{const t=a/255,u=1-t;out[j]=r*t+g*u;out[j+1]=gg*t+g*u;out[j+2]=b*t+g*u}
     out[j+3]=255;
   }
   ctx.putImageData(idata,0,0);
@@ -812,7 +827,7 @@ $('orig').addEventListener('keyup',()=>origOn(false));
 let tolT=0;
 for(const k of sliders)$(k).addEventListener('input',()=>{
   showVals();saveSettings();
-  if(k==='bg'||k==='fe')req(false);
+  if(k==='bg'||k==='fe'||k==='vb')req(false);
   if(k==='tol'){clearTimeout(tolT);tolT=setTimeout(()=>{
     if(!lastOp||undoStack.length!==lastOp.len)return;
     const lo=lastOp;undoRaw();
