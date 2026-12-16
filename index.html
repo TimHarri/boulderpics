@@ -70,7 +70,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
 .modes button,.zoom button{border:0;border-radius:0;min-width:48px}
 .modes button+button,.zoom button+button{border-left:1px solid #444}
 .zoom button{font-size:20px}
-.modes button.on{background:#fff;color:#111}
+.modes button.on,.eye button.on{background:#fff;color:#111}
 .aist{align-self:center;background:rgba(20,20,20,.82);color:#ddd;border:1px solid #444;border-radius:20px;padding:4px 10px;font-size:13px;white-space:nowrap}
 .aist.ok{color:#9be89b}
 .busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(20,20,20,.85);color:#fff;padding:6px 12px;border-radius:20px;font-size:14px;display:none}
@@ -101,6 +101,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
   </div>
   <div class="ov eye" id="eye">
     <button id="orig" disabled aria-label="Gedrückt halten: Original zeigen" title="Gedrückt halten: Original"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="comic" disabled aria-pressed="false" aria-label="Comic-Stil an/aus" title="Comic-Stil an/aus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14 8l4.6-1.6-1.7 4.5L21 13l-4.4 1.6.9 4.7-4.1-2.6L10 21l-.6-4.8-4.6.6 2.6-4L3.5 10l4.6-1L7.6 4.3 12 7z"/></svg></button>
   </div>
   <div class="ov modes" id="modes" role="group" aria-label="Werkzeug">
     <button data-m="wand" class="on" aria-label="Antippen" title="Antippen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10V9a2 2 0 0 1 4 0v2"/><path d="M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L4.3 14.6a1.8 1.8 0 0 1 2.8-2.3L9 14"/></svg></button>
@@ -166,6 +167,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
         <li><b>Speichern</b> mit dem roten Symbol oben rechts – oder <b>Teilen</b> (Symbol daneben), um das Bild direkt an eine andere App zu schicken. Danach kannst du mit <b>Nächster Boulder auf diesem Foto</b> direkt den nächsten Boulder auf demselben Foto bearbeiten.</li>
       </ol>
       <p class="hint"><b>KI-Umrisse:</b> Nach dem Laden analysiert die KI das Foto im Hintergrund (Anzeige neben „Alle“). Sobald „KI bereit“ erscheint, werden Griffe mit genauem Umriss erfasst – inklusive Schattenseite, Chalk und Schraubenlöchern. Bis dahin funktioniert alles mit der Farberkennung. Wenn das Handy es unterstützt, rechnet die KI auf dem Grafikchip (Anzeige „KI bereit (GPU)“) und ist dann deutlich schneller. Beim ersten Mal werden ca. 63 MB geladen und danach auf dem Gerät gespeichert; abschalten unter „Weitere Einstellungen“.</p>
+      <p class="hint"><b>Comic-Stil</b> (Stern-Symbol oben rechts): macht aus dem Bild eine Comic-Variante mit flächigen Farben, schwarzen Linien und dickem Umriss um die markierten Griffe. Nochmal tippen schaltet zurück.</p>
       <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
       <p class="hint"><b>Updates:</b> Gibt es eine neue Version, erscheint oben „Neue Version verfügbar“. Mit „Neu laden“ wird sie übernommen.</p>
       <p class="hint"><b>Farbzettel</b> (Schwierigkeitsgrad) direkt am Griff bleiben automatisch farbig.</p>
@@ -180,7 +182,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 const $=id=>document.getElementById(id);
 const stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d');
 const MAXS=2000;
-let W=0,H=0,N=0,orig,gray,Lc,Ac,Bc,Pa,Pb,Cn,A0=0,B0=0,label,alpha,tmp,stamp,queue,idata,out;
+let comic=false,cO=null,cG=null,ringA=null,W=0,H=0,N=0,orig,gray,Lc,Ac,Bc,Pa,Pb,Cn,A0=0,B0=0,label,alpha,tmp,stamp,queue,idata,out;
 let gen=0,nextId=1,mode='wand',s=1,tx=0,ty=0,showOrig=false;
 let undoStack=[],lastOp=null,lastSeed=null,dl=null,seedOf=new Map(),desc=new Map(),foundIds=new Set(),autoTol=0;
 
@@ -241,7 +243,8 @@ function prepare(img){
   idata=ctx.createImageData(W,H);out=idata.data;
   gen=0;nextId=1;undoStack=[];lastOp=null;lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();
   $('empty').style.display='none';cv.style.display='block';for(const id of ['zoom','acts','eye','modes'])$(id).style.display='flex';$('outWrap').style.display='none';$('nextWrap').style.display='none';$('simWrap').style.display='none';
-  for(const id of ['orig','clear','save','share'])$(id).disabled=false;
+  cO=cG=ringA=null;if(comic)buildComic();
+  for(const id of ['orig','comic','clear','save','share'])$(id).disabled=false;
   updateButtons();fit();render(false);
   samStart();samEncode();showAi();
   msg('Tippe jetzt die Griffe des Boulders an.');
@@ -257,6 +260,42 @@ function blur(a,r){
     for(let y=-r;y<=r;y++)sum+=t[Math.min(H-1,Math.max(0,y))*W+x];
     for(let y=0;y<H;y++){a[y*W+x]=(sum/d)|0;sum+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}
 }
+// ---------- Comic-Stil ----------
+// smoothed colours with a few flat brightness steps (cel shading) plus black ink lines from a difference of
+// two blurs (XDoG). Computed once per photo; the selection is drawn on top of it in render().
+function blurF(a,r,t){
+  const d=2*r+1;
+  for(let y=0;y<H;y++){const o=y*W;let sum=0;
+    for(let x=-r;x<=r;x++)sum+=a[o+Math.min(W-1,Math.max(0,x))];
+    for(let x=0;x<W;x++){t[o+x]=sum/d;sum+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)]}}
+  for(let x=0;x<W;x++){let sum=0;
+    for(let y=-r;y<=r;y++)sum+=t[Math.min(H-1,Math.max(0,y))*W+x];
+    for(let y=0;y<H;y++){a[y*W+x]=sum/d;sum+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}
+}
+const gauss=(a,r,t)=>{blurF(a,r,t);blurF(a,r,t);blurF(a,r,t)};
+function buildComic(){
+  const sc=Math.max(1,Math.round(Math.max(W,H)/1000)),t=new Float32Array(N);
+  const R=new Float32Array(N),G=new Float32Array(N),B=new Float32Array(N),Y1=new Float32Array(N),Y2=new Float32Array(N),Y3=new Float32Array(N);
+  for(let i=0,j=0;i<N;i++,j+=4){R[i]=orig[j];G[i]=orig[j+1];B[i]=orig[j+2];Y1[i]=Y2[i]=Y3[i]=gray[i]}
+  const rc=sc;gauss(R,rc,t);gauss(G,rc,t);gauss(B,rc,t);
+  const r1=Math.max(1,Math.round(0.7*sc));gauss(Y1,r1,t);gauss(Y2,r1+sc,t);gauss(Y3,3*sc,t);   // Y3: calmer wall areas
+  cO=new Uint8ClampedArray(N*4);cG=new Uint8Array(N);
+  const LV=5,step=255/LV;
+  const q=y=>{const k=y/step,f=Math.floor(k),fr=k-f;return (f+(fr<0.42?0:fr>0.58?1:(fr-0.42)/0.16))*step+step*0.15};  // soft steps, no jaggies
+  for(let i=0,j=0;i<N;i++,j+=4){
+    // ink: dark where the narrow blur is darker than the wide one (edges, outlines, deep shadows)
+    const D=Y1[i]-Y2[i],ink=D>-3.5?1:D<-8.5?0:1-(-3.5-D)/5;
+    const y=0.299*R[i]+0.587*G[i]+0.114*B[i];
+    const yq=Math.min(255,q(y));cG[i]=Math.min(255,q(Y3[i]))*ink;
+    if(y>0.5){let m=yq/y,f=1.35;const dr=R[i]*m-yq,dg=G[i]*m-yq,db=B[i]*m-yq;
+      if(dr>0.01)f=Math.min(f,(255-yq)/dr);else if(dr<-0.01)f=Math.min(f,yq/-dr);
+      if(dg>0.01)f=Math.min(f,(255-yq)/dg);else if(dg<-0.01)f=Math.min(f,yq/-dg);
+      if(db>0.01)f=Math.min(f,(255-yq)/db);else if(db<-0.01)f=Math.min(f,yq/-db);
+      cO[j]=(yq+dr*f)*ink;cO[j+1]=(yq+dg*f)*ink;cO[j+2]=(yq+db*f)*ink}
+    cO[j+3]=255;
+  }
+  ringA=new Uint8Array(N);
+}
 // the finished JPG is prepared in the background after every change, so saving can start at once
 let renderVer=0,ready=null,encT=0;
 const QUAL=0.92;
@@ -266,6 +305,9 @@ function render(fast){
   if(!N)return;
   if(showOrig){out.set(orig);ctx.putImageData(idata,0,0);return}
   for(let i=0;i<N;i++)alpha[i]=label[i]?255:0;
+  const cm=comic&&cO,src=cm?cO:orig,gsrc=cm?cG:gray;
+  // comic: a bold black outline around the selected holds
+  let ro=0;if(cm&&!fast){ro=Math.max(3,Math.round(Math.max(W,H)/300));ringA.set(alpha);blur(ringA,ro)}
   const fe=fast?0:+$('fe').value;if(fe)blur(alpha,fe);
   const k=+$('bg').value/100,vb=+$('vb').value/100;
   // "Farben verstärken": dark holds get a little lighter (gamma on brightness), all holds more saturated;
@@ -274,9 +316,10 @@ function render(fast){
   if(vb){lut=new Float32Array(256);const gm=1-0.3*vb;for(let v=0;v<256;v++)lut[v]=255*Math.pow(v/255,gm)}
   let r,gg,b;
   for(let i=0,j=0;i<N;i++,j+=4){
-    const a=alpha[i],g=gray[i]*k;
+    const a=alpha[i];let g=gsrc[i]*k;
+    if(ro&&!label[i]&&ringA[i]){const ik=Math.max(0,1-ringA[i]/40);g*=ik;if(a===0){out[j]=out[j+1]=out[j+2]=g;out[j+3]=255;continue}}
     if(a===0){out[j]=out[j+1]=out[j+2]=g;out[j+3]=255;continue}
-    r=orig[j];gg=orig[j+1];b=orig[j+2];
+    r=src[j];gg=src[j+1];b=src[j+2];
     if(lut){const y=0.299*r+0.587*gg+0.114*b;
       if(y>0.5){const y2=lut[y|0]+(lut[Math.min(255,(y|0)+1)]-lut[y|0])*(y-(y|0)),m=y2/y;
         let f=sat;const dr=r*m-y2,dg=gg*m-y2,db=b*m-y2;
@@ -818,6 +861,11 @@ $('next').addEventListener('click',()=>{clearAll();lastSeed=null;seedOf=new Map(
   $('modes').querySelector('[data-m=wand]').click();
   window.scrollTo({top:0,behavior:'smooth'});msg('Auswahl geleert – jetzt die Griffe des nächsten Boulders antippen.')});
 const origOn=v=>{showOrig=v;req(false)};
+$('comic').addEventListener('click',()=>{
+  if(!N)return;comic=!comic;$('comic').classList.toggle('on',comic);$('comic').setAttribute('aria-pressed',comic);
+  if(comic&&!cO){busy(true);setTimeout(()=>{buildComic();busy(false);render(false);msg('Comic-Stil an.')},30)}
+  else{render(false);msg(comic?'Comic-Stil an.':'Comic-Stil aus.')}
+});
 $('orig').addEventListener('pointerdown',()=>origOn(true));
 $('orig').addEventListener('contextmenu',e=>e.preventDefault());
 for(const ev of ['pointerup','pointerleave','pointercancel'])$('orig').addEventListener(ev,()=>{if(showOrig)origOn(false)});
