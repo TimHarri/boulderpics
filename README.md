@@ -38,7 +38,8 @@ Die Seite im Handy-Browser (Chrome) öffnen und im Menü „App installieren“ 
 | `ort.webgpu.min.js`, `ort-wasm-simd-threaded.jsep.*` | KI-Laufzeit (ONNX Runtime Web) |
 
 ## Update
-Neue Dateien hochladen und in `sw.js` die Zeile `const VERSION = 'boulderpics-v…'` hochzählen.
+Neue Dateien hochladen und in `sw.js` die Zeile `const VERSION = 'boulderpics-v…'` hochzählen,
+dazu die Zeile „Version …“ am Ende der Kurzanleitung in `index.html` (zeigt, welche Version auf dem Handy läuft).
 Installierte Apps zeigen dann „Neue Version verfügbar“. Eine laufende Bearbeitung bleibt beim Neuladen erhalten.
 KI-Modell und KI-Bibliothek liegen in eigenen Speichern und werden bei Updates nicht neu geladen
 (nur wenn `LIB` bzw. `MODELS` in `sw.js` umbenannt wird).

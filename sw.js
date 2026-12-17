@@ -1,6 +1,6 @@
 // BoulderPics – Service Worker: macht die App offline nutzbar und meldet neue Versionen.
 // Bei einer neuen Version der App nur VERSION hochzählen.
-const VERSION = 'boulderpics-v11';
+const VERSION = 'boulderpics-v12';
 // Große Dateien liegen in eigenen Speichern und bleiben bei Updates erhalten:
 const LIB = 'boulderpics-lib-ort1.22.0';          // KI-Bibliothek – Name ändern, wenn die Bibliothek ausgetauscht wird
 const MODELS = 'boulderpics-models-effsam-ti-1';  // KI-Modell
@@ -13,9 +13,10 @@ const cacheFor = url => { const f = fileOf(url); return LIBFILES.includes(f) ? L
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
-    await (await caches.open(VERSION)).addAll(SHELL);
+    // always fetch fresh from the server – the browser's own cache may still hold the previous version for a few minutes
+    await (await caches.open(VERSION)).addAll(SHELL.map(u => new Request(u, { cache: 'reload' })));
     const lib = await caches.open(LIB);
-    for (const f of LIBFILES) if (!(await lib.match(f))) await lib.add(f);
+    for (const f of LIBFILES) if (!(await lib.match(f))) await lib.add(new Request(f, { cache: 'reload' }));
     // model files downloaded by an older version: move them over instead of downloading 41 MB again
     const models = await caches.open(MODELS);
     for (const k of await caches.keys()) {
