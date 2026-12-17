@@ -106,7 +106,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
   </div>
   <div class="ov eye" id="eye">
     <button id="orig" disabled aria-label="Gedrückt halten: Original zeigen" title="Gedrückt halten: Original"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button id="comic" disabled aria-label="Bildstil wechseln (Normal, Comic, Synthwave)" title="Bildstil: Normal → Comic → Synthwave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14 8l4.6-1.6-1.7 4.5L21 13l-4.4 1.6.9 4.7-4.1-2.6L10 21l-.6-4.8-4.6.6 2.6-4L3.5 10l4.6-1L7.6 4.3 12 7z"/></svg><span id="styN" hidden></span></button>
+    <button id="comic" disabled aria-label="Bildstil wechseln (Normal, Comic, Synthwave)" title="Bildstil: Normal → Comic → Synthwave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/><circle cx="7.5" cy="11.5" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8" r="1.3" fill="currentColor"/></svg><span id="styN">Stil</span></button>
   </div>
   <div class="ov modes" id="modes" role="group" aria-label="Werkzeug">
     <button data-m="wand" class="on" aria-label="Antippen" title="Antippen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10V9a2 2 0 0 1 4 0v2"/><path d="M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.5-2.7L4.3 14.6a1.8 1.8 0 0 1 2.8-2.3L9 14"/></svg></button>
@@ -133,9 +133,15 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
 .sl[hidden]{display:none}
 .sl span{display:flex;justify-content:space-between;color:var(--mute)}
 .sl output{color:var(--ink);font-weight:600}
-input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
-.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
-.chk input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--p) 100% no-repeat,#d6d3cf}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#d6d3cf}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.chk{display:flex;gap:12px;align-items:center;min-height:52px;font-size:15px;cursor:pointer}
+.chk input{width:28px;height:28px;margin:0;accent-color:var(--acc);flex:none}
 .hint{font-size:15px;color:var(--mute);margin:0}
 .hint b,.guide b{color:var(--ink)}
 .guide{margin:0;padding-left:1.3em;display:grid;gap:8px;font-size:15px;color:var(--mute)}
@@ -172,7 +178,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
         <li><b>Speichern</b> mit dem roten Symbol oben rechts – oder <b>Teilen</b> (Symbol daneben), um das Bild direkt an eine andere App zu schicken. Danach kannst du mit <b>Nächster Boulder auf diesem Foto</b> direkt den nächsten Boulder auf demselben Foto bearbeiten.</li>
       </ol>
       <p class="hint"><b>KI-Umrisse:</b> Nach dem Laden analysiert die KI das Foto im Hintergrund (Anzeige neben „Alle“). Sobald „KI bereit“ erscheint, werden Griffe mit genauem Umriss erfasst – inklusive Schattenseite, Chalk und Schraubenlöchern. Bis dahin funktioniert alles mit der Farberkennung. Wenn das Handy es unterstützt, rechnet die KI auf dem Grafikchip (Anzeige „KI bereit (GPU)“) und ist dann deutlich schneller. Beim ersten Mal werden ca. 63 MB geladen und danach auf dem Gerät gespeichert; abschalten unter „Weitere Einstellungen“.</p>
-      <p class="hint"><b>Bildstil</b> (Stern-Symbol oben rechts): jedes Tippen wechselt Normal → <b>Comic</b> (flächige Farben, schwarze Linien, dicker Umriss um die Griffe) → <b>Synthwave</b> (dunkle Neon-Wand in Lila/Blau, Griffe in echter Farbe mit Neon-Leuchten) → zurück zu Normal.</p>
+      <p class="hint"><b>Bildstil</b> (Knopf „Stil“ mit Farbpalette oben rechts): jedes Tippen wechselt Normal → <b>Comic</b> (flächige Farben, schwarze Linien, dicker Umriss um die Griffe) → <b>Synthwave</b> (dunkle Neon-Wand in Lila/Blau, Griffe in echter Farbe mit Neon-Leuchten) → zurück zu Normal.</p>
       <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
       <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
@@ -204,7 +210,7 @@ try{const st=JSON.parse(localStorage.getItem('bf-settings2')||'{}');for(const k 
 const saveSettings=()=>{try{const o={};for(const k of sliders)o[k]=$(k).value;o.tags=$('tags').checked;o.aion=$('aion').checked;localStorage.setItem('bf-settings2',JSON.stringify(o))}catch(e){}};
 $('tags').addEventListener('change',saveSettings);
 $('aion').addEventListener('change',()=>{saveSettings();if($('aion').checked){samStart();}else samStop()});
-const showVals=()=>{for(const k of sliders)$(k+'V').textContent=fmt[k]($(k).value)};
+const showVals=()=>{for(const k of sliders){const e=$(k);$(k+'V').textContent=fmt[k](e.value);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%')}};
 showVals();
 
 // ---------- loading ----------
@@ -967,7 +973,7 @@ const origOn=v=>{showOrig=v;req(false)};
 const STYLES=['Normal','Comic','Synthwave'];
 $('comic').addEventListener('click',()=>{
   if(!N)return;style=(style+1)%3;$('comic').classList.toggle('on',style>0);
-  $('styN').textContent=STYLES[style];$('styN').hidden=!style;
+  $('styN').textContent=style?STYLES[style]:'Stil';
   const done=()=>{render(false);msg('Stil: '+STYLES[style])};
   if((style===1&&!cO)||(style===2&&!sV)){busy(true);setTimeout(()=>{buildStyle();busy(false);done()},30)}else done();
 });

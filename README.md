@@ -1,17 +1,47 @@
 # BoulderPics
 
-Boulder-Fotos schwarzweiß machen – nur die Griffe des Boulders bleiben farbig. Fertig als JPG für TopLogger.
+Boulder-Fotos für TopLogger: Das Foto wird schwarzweiß, nur die Griffe des gewählten Boulders bleiben farbig.
+Gleichfarbige Griffe anderer Boulder werden ebenfalls grau. Ergebnis: JPG in voller Auflösung.
 
 Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlassen das Gerät nicht.
 
+**App:** https://timharri.github.io/boulderpics/
+
+## Funktionen
+- **Griffe antippen:** Die App erkennt den Griff über seine Farbe. Optional verfeinert eine KI-Umrisserkennung
+  (EfficientSAM-Ti, einmalig ca. 63 MB) die Kanten. Wenn das Gerät es unterstützt, rechnet die KI auf dem Grafikchip (WebGPU),
+  sonst automatisch auf dem Prozessor.
+- **„Alle“:** findet alle Griffe dieser Farbe im Foto. **„Ähnliche entfernen“** nimmt Griffe einer ähnlichen, aber anderen Farbe wieder heraus.
+- **Werkzeuge:** Antippen, intelligenter Pinsel, normaler Pinsel, Radierer, Zoom, Vorher-Ansicht (Auge).
+- **Rückgängig / Wiederherstellen** (auch Strg+Z / Strg+Y).
+- **Toleranz pro Griff-Farbe:** Die zuletzt bei einer Farbe genutzte Toleranz wird beim nächsten Boulder dieser Farbe wieder genommen.
+- **Farbzettel** (Schwierigkeitsgrad) am Griff bleiben auf Wunsch farbig.
+- **Bildstile:** Normal, Comic, Synthwave.
+- **Einstellungen:** Farben verstärken, Helligkeit des Hintergrunds, weiche Kanten.
+- **Speichern oder Teilen** (Android-Teilen-Menü), danach „Nächster Boulder auf diesem Foto“.
+- **Automatisch gesichert:** Foto und Auswahl liegen laufend auf dem Gerät. Nach dem Schließen der App kann man
+  mit „Letzte Bearbeitung fortsetzen“ weitermachen.
+- **Offline nutzbar** nach dem ersten Laden, mit Hinweis „Neue Version verfügbar“ bei Updates.
+
 ## Installation
-Die App wird über GitHub Pages bereitgestellt. Danach im Handy-Browser (Chrome) die Seite öffnen und
-im Menü „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen.
+Die Seite im Handy-Browser (Chrome) öffnen und im Menü „App installieren“ bzw.
+„Installieren und Verknüpfung erstellen“ wählen.
+
+## Dateien
+| Datei | Inhalt |
+|---|---|
+| `index.html` | die komplette App (Oberfläche und Bildverarbeitung) |
+| `sam-worker.js` | KI-Umrisserkennung im Hintergrund (WebGPU mit Selbsttest, sonst CPU) |
+| `sw.js` | Service Worker: Offline-Speicher und Updates |
+| `manifest.webmanifest`, `icon-*.png` | App-Installation und Symbol |
+| `efficientsam_ti_*.onnx` | KI-Modell |
+| `ort.webgpu.min.js`, `ort-wasm-simd-threaded.jsep.*` | KI-Laufzeit (ONNX Runtime Web) |
 
 ## Update
 Neue Dateien hochladen und in `sw.js` die Zeile `const VERSION = 'boulderpics-v…'` hochzählen.
-Installierte Apps zeigen dann „Neue Version verfügbar“. KI-Modell und KI-Bibliothek liegen in eigenen
-Speichern und werden bei Updates nicht neu geladen (nur wenn `LIB` bzw. `MODELS` in `sw.js` umbenannt wird).
+Installierte Apps zeigen dann „Neue Version verfügbar“. Eine laufende Bearbeitung bleibt beim Neuladen erhalten.
+KI-Modell und KI-Bibliothek liegen in eigenen Speichern und werden bei Updates nicht neu geladen
+(nur wenn `LIB` bzw. `MODELS` in `sw.js` umbenannt wird).
 
 ## Verwendete Fremd-Software
 - **ONNX Runtime Web** 1.22.0 (Microsoft), WebGPU-Variante mit CPU-Rückfall – MIT-Lizenz, siehe `LICENSE-MIT-onnxruntime.txt`.
