@@ -1,6 +1,6 @@
 // BoulderPics – Service Worker: macht die App offline nutzbar und meldet neue Versionen.
 // Bei einer neuen Version der App nur VERSION hochzählen.
-const VERSION = 'boulderpics-v9';
+const VERSION = 'boulderpics-v10';
 // Große Dateien liegen in eigenen Speichern und bleiben bei Updates erhalten:
 const LIB = 'boulderpics-lib-ort1.22.0';          // KI-Bibliothek – Name ändern, wenn die Bibliothek ausgetauscht wird
 const MODELS = 'boulderpics-models-effsam-ti-1';  // KI-Modell

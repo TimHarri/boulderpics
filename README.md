@@ -12,7 +12,7 @@ Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlas
   (EfficientSAM-Ti, einmalig ca. 63 MB) die Kanten. Wenn das Gerät es unterstützt, rechnet die KI auf dem Grafikchip (WebGPU),
   sonst automatisch auf dem Prozessor.
 - **„Alle“:** findet alle Griffe dieser Farbe im Foto. **„Ähnliche entfernen“** nimmt Griffe einer ähnlichen, aber anderen Farbe wieder heraus.
-- **Werkzeuge:** Antippen, intelligenter Pinsel, normaler Pinsel, Radierer, Zoom, Vorher-Ansicht (Auge).
+- **Werkzeuge:** Antippen, intelligenter Pinsel, normaler Pinsel, Radierer (mit Lupe beim Malen per Finger), Zoom, Vorher-Ansicht (Auge).
 - **Rückgängig / Wiederherstellen** (auch Strg+Z / Strg+Y).
 - **Toleranz pro Griff-Farbe:** Die zuletzt bei einer Farbe genutzte Toleranz wird beim nächsten Boulder dieser Farbe wieder genommen.
 - **Farbzettel** (Schwierigkeitsgrad) am Griff bleiben auf Wunsch farbig.

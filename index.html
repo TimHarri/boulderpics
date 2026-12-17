@@ -85,6 +85,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
 .sim button+button{border-left:1px solid #444;min-width:44px}
 .next button{background:var(--acc);border-color:var(--acc);font-weight:600;white-space:nowrap}
 .ring{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #000;border-radius:50%;pointer-events:none;display:none}
+.loupe{position:absolute;left:0;top:0;width:132px;height:132px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;display:none;background:#000;z-index:3}
 </style>
 <main>
 <div class="stage wand" id="stage">
@@ -97,6 +98,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
     </div>
   </div>
   <div class="ring" id="ring"></div>
+  <canvas class="loupe" id="loupe" aria-hidden="true"></canvas>
   <div class="busy" id="busy">Rechne …</div>
   <div class="ov acts" id="acts">
     <button id="undo" disabled aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -162,6 +164,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <label class="sl"><span>Helligkeit Hintergrund <output id="bgV"></output></span><input type="range" id="bg" min="30" max="100" value="100"></label>
       <label class="sl"><span>Weiche Kanten <output id="feV"></output></span><input type="range" id="fe" min="0" max="4" value="1"></label>
       <label class="chk"><input type="checkbox" id="tags" checked> Farbzettel (Schwierigkeitsgrad) am Griff farbig lassen</label>
+      <label class="chk"><input type="checkbox" id="loupeOn" checked> Lupe beim Malen und Radieren</label>
       <label class="chk"><input type="checkbox" id="aion" checked> KI-Umrisserkennung (lädt einmalig ca. 63 MB)</label>
       <div class="row"><button id="clear" disabled>Auswahl leeren</button></div>
     </div>
@@ -180,6 +183,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <p class="hint"><b>KI-Umrisse:</b> Nach dem Laden analysiert die KI das Foto im Hintergrund (Anzeige neben „Alle“). Sobald „KI bereit“ erscheint, werden Griffe mit genauem Umriss erfasst – inklusive Schattenseite, Chalk und Schraubenlöchern. Bis dahin funktioniert alles mit der Farberkennung. Wenn das Handy es unterstützt, rechnet die KI auf dem Grafikchip (Anzeige „KI bereit (GPU)“) und ist dann deutlich schneller. Beim ersten Mal werden ca. 63 MB geladen und danach auf dem Gerät gespeichert; abschalten unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Bildstil</b> (Knopf „Stil“ mit Farbpalette oben rechts): jedes Tippen wechselt Normal → <b>Comic</b> (flächige Farben, schwarze Linien, dicker Umriss um die Griffe) → <b>Synthwave</b> (dunkle Neon-Wand in Lila/Blau, Griffe in echter Farbe mit Neon-Leuchten) → zurück zu Normal.</p>
       <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
+      <p class="hint"><b>Lupe:</b> Beim Malen und Radieren mit dem Finger zeigt eine Lupe über dem Finger vergrößert, was darunter passiert. Abschaltbar unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
       <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
       <p class="hint"><b>Updates:</b> Gibt es eine neue Version, erscheint oben „Neue Version verfügbar“. Mit „Neu laden“ wird sie übernommen.</p>
@@ -206,9 +210,10 @@ const busy=on=>{$('busy').style.display=on?'block':'none'};
 // ---------- settings ----------
 const sliders=['tol','bs','bg','fe','vb'];
 const fmt={tol:v=>v,bs:v=>v+' px',bg:v=>v+' %',fe:v=>v==0?'aus':v,vb:v=>v==0?'aus':v+' %'};
-try{const st=JSON.parse(localStorage.getItem('bf-settings2')||'{}');for(const k of sliders)if(st[k]!=null)$(k).value=st[k];if(st.tags!=null)$('tags').checked=st.tags;if(st.aion!=null)$('aion').checked=st.aion}catch(e){}
-const saveSettings=()=>{try{const o={};for(const k of sliders)o[k]=$(k).value;o.tags=$('tags').checked;o.aion=$('aion').checked;localStorage.setItem('bf-settings2',JSON.stringify(o))}catch(e){}};
+try{const st=JSON.parse(localStorage.getItem('bf-settings2')||'{}');for(const k of sliders)if(st[k]!=null)$(k).value=st[k];if(st.tags!=null)$('tags').checked=st.tags;if(st.aion!=null)$('aion').checked=st.aion;if(st.loupe!=null)$('loupeOn').checked=st.loupe}catch(e){}
+const saveSettings=()=>{try{const o={};for(const k of sliders)o[k]=$(k).value;o.tags=$('tags').checked;o.aion=$('aion').checked;o.loupe=$('loupeOn').checked;localStorage.setItem('bf-settings2',JSON.stringify(o))}catch(e){}};
 $('tags').addEventListener('change',saveSettings);
+$('loupeOn').addEventListener('change',saveSettings);
 $('aion').addEventListener('change',()=>{saveSettings();if($('aion').checked){samStart();}else samStop()});
 const showVals=()=>{for(const k of sliders){const e=$(k);$(k+'V').textContent=fmt[k](e.value);e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%')}};
 showVals();
@@ -399,6 +404,7 @@ function render(fast){
     out[j+3]=255;
   }
   ctx.putImageData(idata,0,0);
+  if(loupeP)drawLoupe();
   renderVer++;if(!fast){scheduleEncode();scheduleSave()}
 }
 let rq=0,rqFast=false;
@@ -881,7 +887,7 @@ function strokeTo(x,y){
   stroke.lx=x;stroke.ly=y;req(true);
 }
 function endStroke(){if(!stroke)return;
-  if(stroke.seeds&&!stroke.op.idx.length&&stroke.skip>50)msg('Der intelligente Pinsel malt nur in der Griff-Farbe. Zum freien Malen den normalen Pinsel nehmen.');if(pushOp(stroke.op))lastOp=null;stroke=null;$('ring').style.display='none';req(false)}
+  if(stroke.seeds&&!stroke.op.idx.length&&stroke.skip>50)msg('Der intelligente Pinsel malt nur in der Griff-Farbe. Zum freien Malen den normalen Pinsel nehmen.');if(pushOp(stroke.op))lastOp=null;stroke=null;$('ring').style.display='none';hideLoupe();req(false)}
 
 // ---------- view / gestures ----------
 function apply(){cv.style.transform=`translate(${tx}px,${ty}px) scale(${s})`}
@@ -893,6 +899,32 @@ const toImg=p=>({x:(p.x-tx)/s,y:(p.y-ty)/s});
 const ro=new ResizeObserver(()=>fit());ro.observe(stage);
 
 const ptrs=new Map();let gest=null;
+// ---------- Lupe ----------
+// while painting with a finger, a magnified circle above the finger shows the spot the finger covers
+const LS=132,LZ=2.5;let loupeP=null;
+const lcv=$('loupe'),lctx=lcv.getContext('2d');
+function drawLoupe(){
+  const p=loupeP,dpr=Math.min(3,window.devicePixelRatio||1),px=Math.round(LS*dpr);
+  if(lcv.width!==px){lcv.width=lcv.height=px}
+  const r=stage.getBoundingClientRect();
+  // place it above the finger; near the top edge it moves to the opposite top corner
+  const rad=+$('bs').value/2;let lx=p.x-LS/2,ly=p.y-LS-rad-36;
+  if(ly<62){ly=62;lx=p.x<r.width/2?r.width-LS-8:8}   // below the button row
+  lx=Math.max(8,Math.min(r.width-LS-8,lx));
+  lcv.style.transform=`translate(${lx}px,${ly}px)`;
+  const q=toImg(p),k=s*LZ,sw=LS/k;
+  lctx.setTransform(1,0,0,1,0,0);lctx.fillStyle='#000';lctx.fillRect(0,0,px,px);
+  lctx.imageSmoothingEnabled=k<4;
+  lctx.drawImage(cv,q.x-sw/2,q.y-sw/2,sw,sw,0,0,px,px);
+  // brush outline and centre point
+  lctx.setTransform(dpr,0,0,dpr,0,0);
+  const c=LS/2,br=Math.max(2,rad*LZ);
+  lctx.lineWidth=3;lctx.strokeStyle='rgba(0,0,0,.6)';lctx.beginPath();lctx.arc(c,c,br,0,7);lctx.stroke();
+  lctx.lineWidth=1.5;lctx.strokeStyle=mode==='erase'?'#ffd0cc':'#fff';lctx.beginPath();lctx.arc(c,c,br,0,7);lctx.stroke();
+  lctx.fillStyle='#fff';lctx.beginPath();lctx.arc(c,c,1.6,0,7);lctx.fill();
+}
+function showLoupe(p,e){if(!$('loupeOn').checked||e.pointerType==='mouse')return;loupeP=p;lcv.style.display='block';drawLoupe()}
+function hideLoupe(){loupeP=null;lcv.style.display='none'}
 function showRing(p){const ring=$('ring'),d=+$('bs').value;ring.style.width=ring.style.height=d+'px';ring.style.left=(p.x-d/2)+'px';ring.style.top=(p.y-d/2)+'px';ring.style.display='block'}
 stage.addEventListener('pointerdown',e=>{
   if(!N||e.target.closest('.ov'))return;
@@ -904,7 +936,7 @@ stage.addEventListener('pointerdown',e=>{
     gest={type:pan?'pan':(mode==='wand'?'tap':'paint'),sx:p.x,sy:p.y,tx0:tx,ty0:ty};
     if(gest.type==='paint'){stroke={id:nextId++,op:{idx:[],prev:[]},lx:null,ly:null,skip:0};const q=toImg(p);
       if(mode==='smart')setBrushSeeds(q);
-      strokeTo(q.x,q.y);showRing(p)}
+      strokeTo(q.x,q.y);showRing(p);showLoupe(p,e)}
   }else if(ptrs.size===2){
     endStroke();
     const [a,b]=[...ptrs.values()];
@@ -922,7 +954,7 @@ stage.addEventListener('pointermove',e=>{
   }
   if(gest.type==='tap'&&Math.hypot(p.x-gest.sx,p.y-gest.sy)>8)gest.type='pan';
   if(gest.type==='pan'){tx=gest.tx0+p.x-gest.sx;ty=gest.ty0+p.y-gest.sy;apply()}
-  else if(gest.type==='paint'){const q=toImg(p);strokeTo(q.x,q.y);showRing(p)}
+  else if(gest.type==='paint'){const q=toImg(p);strokeTo(q.x,q.y);showRing(p);showLoupe(p,e)}
 });
 function up(e){
   if(!ptrs.has(e.pointerId))return;
