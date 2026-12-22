@@ -1,7 +1,7 @@
 # BoulderPics
 
 Boulder-Fotos für TopLogger: Das Foto wird schwarzweiß, nur die Griffe des gewählten Boulders bleiben farbig.
-Gleichfarbige Griffe anderer Boulder werden ebenfalls grau. Ergebnis: JPG in voller Auflösung.
+Gleichfarbige Griffe anderer Boulder werden ebenfalls grau. Ergebnis: JPG mit bis zu 2000 Pixeln an der langen Seite.
 
 Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlassen das Gerät nicht.
 

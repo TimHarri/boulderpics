@@ -192,7 +192,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
       <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
       <p class="hint"><b>Updates:</b> Gibt es eine neue Version, erscheint oben „Neue Version verfügbar“. Mit „Neu laden“ wird sie übernommen.</p>
-      <p class="hint" id="verLine">Version 14</p>
+      <p class="hint" id="verLine">Version 15</p>
       <p class="hint"><b>Farbzettel</b> (Schwierigkeitsgrad) direkt am Griff bleiben automatisch farbig.</p>
       <p class="hint"><b>Bedienung:</b> Zwei Finger zum Zoomen und Verschieben, Symbol unten rechts zeigt wieder das ganze Bild. <b>Auge</b> gedrückt halten zeigt das Original. Rückgängig mit dem Pfeil oben links, Wiederherstellen mit dem Pfeil daneben (am Computer auch Strg+Z bzw. Strg+Y).</p>
     </div>
@@ -206,7 +206,7 @@ const $=id=>document.getElementById(id);
 const stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d');
 const MAXS=2000;
 let olA=null,olR=null,olG=null,olB=null,style=0,cO=null,cG=null,ringA=null,ringB=null,sV=null,sE=null,rowM=null,lastNeon=null,W=0,H=0,N=0,orig,gray,Lc,Ac,Bc,Pa,Pb,Cn,A0=0,B0=0,label,alpha,tmp,stamp,queue,idata,out;
-let gen=0,nextId=1,mode='wand',s=1,tx=0,ty=0,showOrig=false;
+let photoTok=0,gen=0,nextId=1,mode='wand',s=1,tx=0,ty=0,showOrig=false;
 let undoStack=[],redoStack=[],lastOp=null,lastSeed=null,dl=null,seedOf=new Map(),desc=new Map(),foundIds=new Set(),autoTol=0;
 
 let msgT=0;
@@ -236,7 +236,7 @@ function load(f,after){
   busy(true);
   img.onload=()=>{setTimeout(()=>{prepare(img);URL.revokeObjectURL(url);busy(false);
     if(after)after();else{DB.put('photo',{blob:f,t:Date.now()}).catch(()=>{});saveNow()}},20)};
-  img.onerror=()=>{busy(false);msg('Das Bild konnte nicht geöffnet werden.',true)};
+  img.onerror=()=>{busy(false);URL.revokeObjectURL(url);restoring=false;msg('Das Bild konnte nicht geöffnet werden.',true)};
   img.src=url;
 }
 
@@ -266,7 +266,7 @@ function prepare(img){
    // Cn: how colourful a pixel is compared with the photo's grey; the colour comparison itself uses the raw values
    for(let i=0;i<N;i++){const Ld=Math.max(Lc[i],20);Pa[i]=Ac[i]/Ld;Pb[i]=Bc[i]/Ld;Cn[i]=Math.hypot(Ac[i]-A0,Bc[i]-B0)}}
   idata=ctx.createImageData(W,H);out=idata.data;
-  gen=0;nextId=1;undoStack=[];redoStack=[];lastOp=null;newBoulder();lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();
+  photoTok++;gen=0;nextId=1;undoStack=[];redoStack=[];lastOp=null;newBoulder();lastSeed=null;seedOf=new Map();desc=new Map();foundIds=new Set();
   $('empty').style.display='none';cv.style.display='block';for(const id of ['zoom','acts','eye','modes'])$(id).style.display='flex';$('outWrap').style.display='none';$('nextWrap').style.display='none';$('simWrap').style.display='none';
   cO=cG=ringA=ringB=sV=sE=rowM=lastNeon=null;if(style)buildStyle();
   for(const id of ['orig','comic','clear','save','share'])$(id).disabled=false;
@@ -760,7 +760,7 @@ function undoRaw(){
 function redoRaw(){
   const op=redoStack.pop();if(!op)return;
   for(let k=0;k<op.idx.length;k++)label[op.idx[k]]=op.next[k];
-  undoStack.push(op);lastOp=null;updateButtons();
+  undoStack.push(op);lastOp=op.lo?Object.assign({},op.lo,{len:undoStack.length}):null;updateButtons();
 }
 function updateButtons(){$('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;$('all').disabled=!lastSeed}
 
@@ -783,8 +783,8 @@ function offerSimilar(ids){simOffer=ids;const w=$('simWrap');
   $('sim').textContent=`Ähnliche entfernen (${ids.length})`;w.style.display='flex'}
 
 let tapQ=Promise.resolve();
-function doWand(x,y,rerun){tapQ=tapQ.then(()=>doWandA(x,y,rerun)).catch(e=>console.error(e))}
-async function doWandA(x,y,rerun){
+function doWand(x,y,rerun){const tok=photoTok;tapQ=tapQ.then(()=>tok===photoTok&&doWandA(x,y,rerun,tok)).catch(e=>console.error(e))}
+async function doWandA(x,y,rerun,tok){
   if(x<0||y<0||x>=W||y>=H)return;
   const i0=y*W+x;
   if(!rerun&&label[i0]){const id=label[i0];removeId(id);offerSimilar(similarFinds(id));msg('Bereich entfernt.');req(false);return}
@@ -805,11 +805,12 @@ async function doWandA(x,y,rerun){
   // colour tones for "Alle" come from the colour region only (the model's outline also contains shadow edges)
   const rs0=regionSeeds(reg),d0=regDesc(reg);
   reg=await refineWithAI(reg,x,y,[sc],tol);
+  if(tok!==photoTok)return;   // a new photo was loaded meanwhile
   const op={idx:[],prev:[]};
   const id=nextId;
   commitRegion(reg,op,[sc]);
   const rs=rs0.filter(r=>r.c===sc.c&&(!sc.c||r.C>=sc.C*0.6)); /* shaded parts of a hold look like shadow on the wall */ seedOf.set(id,reg.hc?[sc,reg.hc,...rs]:[sc,...rs]);if(d0)desc.set(id,d0);lastSeed=sc;
-  if(pushOp(op))lastOp={kind:'wand',x,y,len:undoStack.length};
+  if(pushOp(op)){lastOp={kind:'wand',x,y,len:undoStack.length};op.lo=lastOp}
   updateButtons();
   if(reg.count>N*0.08)msg('Der Bereich ist recht groß – falls zu viel farbig ist: Toleranz verringern.',true);
   else if(reg.count<30)msg('Nur sehr wenig erfasst – Toleranz erhöhen.',true);
@@ -853,10 +854,10 @@ function colourfulEnough(reg,sc){
   for(let y=reg.y0;y<=reg.y1;y++)for(let x=reg.x0;x<=reg.x1;x++){const i=y*W+x;if(stamp[i]===reg.g){sum+=Cn[i];n++}}
   return !n||sum/n>=sc.C*0.45;
 }
-function doAll(){if(!lastSeed)return;tapQ=tapQ.then(()=>doAllA()).catch(e=>console.error(e))}
-function doAllA(){return new Promise(done=>{
+function doAll(){if(!lastSeed)return;const tok=photoTok;tapQ=tapQ.then(()=>tok===photoTok&&doAllA(tok)).catch(e=>console.error(e))}
+function doAllA(tok){return new Promise(done=>{
   busy(true);
-  setTimeout(async()=>{
+  setTimeout(async()=>{try{
     // colours of all holds tapped so far (that are still selected)
     const present=new Set();for(let i=0;i<N;i++)if(label[i])present.add(label[i]);
     let seeds=[...seedOf].filter(([id])=>present.has(id)).flatMap(([,s])=>s);
@@ -888,12 +889,14 @@ function doAllA(){return new Promise(done=>{
         if(cands.length>3)msg(`KI zeichnet Umrisse nach … ${k}/${cands.length}`);
         let cx=0,cy=0;for(const i of pix){cx+=i%W;cy+=(i/W)|0}cx/=pix.length;cy/=pix.length;
         let best=pix[0],bd=1e18;for(const i of pix){const dx=i%W-cx,dy=((i/W)|0)-cy,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=i}}
-        reg=await refineWithAI(reg,best%W,(best/W)|0,seeds,tol)}
+        reg=await refineWithAI(reg,best%W,(best/W)|0,seeds,tol);
+        if(tok!==photoTok)return}
       {const d=regDesc(reg),id=nextId;if(commitRegion(reg,op,seeds)){found++;foundIds.add(id);if(d)desc.set(id,d)}}}
-    if(pushOp(op))lastOp={kind:'all',len:undoStack.length};
-    busy(false);
+    if(pushOp(op)){lastOp={kind:'all',len:undoStack.length};op.lo=lastOp}
     msg(found?`${found} weitere Bereiche markiert. Falsche einfach antippen, dann verschwinden sie.`:'Keine weiteren Bereiche dieser Farbe gefunden – evtl. Toleranz erhöhen.',!found);
-    req(false);done();
+    req(false);
+    }catch(e){console.error(e);msg('Bei „Alle“ ist ein Fehler aufgetreten – bitte nochmal versuchen.',true)}
+    finally{busy(false);done()}
   },20);
 })}
 
@@ -931,12 +934,15 @@ function endStroke(){if(!stroke)return;
 
 // ---------- view / gestures ----------
 function apply(){cv.style.transform=`translate(${tx}px,${ty}px) scale(${s})`}
-function fit(){if(!N)return;const r=stage.getBoundingClientRect();s=Math.min(r.width/W,r.height/H);tx=(r.width-W*s)/2;ty=(r.height-H*s)/2;apply()}
+let fitted=true,lastSz=null;
+function fit(){if(!N)return;const r=stage.getBoundingClientRect();s=Math.min(r.width/W,r.height/H);tx=(r.width-W*s)/2;ty=(r.height-H*s)/2;fitted=true;apply()}
 function fitS(){const r=stage.getBoundingClientRect();return Math.min(r.width/W,r.height/H)}
-function zoomAt(cx,cy,f){const ns=Math.min(8,Math.max(fitS()*0.5,s*f));const px=(cx-tx)/s,py=(cy-ty)/s;s=ns;tx=cx-px*s;ty=cy-py*s;apply()}
+function zoomAt(cx,cy,f){fitted=false;const ns=Math.min(8,Math.max(fitS()*0.5,s*f));const px=(cx-tx)/s,py=(cy-ty)/s;s=ns;tx=cx-px*s;ty=cy-py*s;apply()}
 const local=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const toImg=p=>({x:(p.x-tx)/s,y:(p.y-ty)/s});
-const ro=new ResizeObserver(()=>fit());ro.observe(stage);
+const ro=new ResizeObserver(()=>{const r=stage.getBoundingClientRect();
+  if(fitted||!lastSz)fit();else{tx+=(r.width-lastSz[0])/2;ty+=(r.height-lastSz[1])/2;apply()}
+  lastSz=[r.width,r.height]});ro.observe(stage);
 
 const ptrs=new Map();let gest=null;
 // ---------- Lupe ----------
@@ -974,11 +980,13 @@ stage.addEventListener('pointerdown',e=>{
   if(ptrs.size===1){
     const pan=e.button!==0||e.shiftKey;
     gest={type:pan?'pan':(mode==='wand'?'tap':'paint'),sx:p.x,sy:p.y,tx0:tx,ty0:ty};
-    if(gest.type==='paint'){stroke={id:nextId++,op:{idx:[],prev:[]},lx:null,ly:null,skip:0};const q=toImg(p);
+    if(gest.type==='paint'){stroke={id:nextId++,op:{idx:[],prev:[]},lx:null,ly:null,skip:0,t0:performance.now()};const q=toImg(p);
       if(mode==='smart')setBrushSeeds(q);
       strokeTo(q.x,q.y);showRing(p);showLoupe(p,e)}
   }else if(ptrs.size===2){
-    endStroke();
+    // the first finger only just touched down: that was the start of a zoom gesture, not a brush stroke
+    if(stroke&&performance.now()-stroke.t0<350){const o=stroke.op;for(let k=o.idx.length-1;k>=0;k--)label[o.idx[k]]=o.prev[k];stroke=null;$('ring').style.display='none';hideLoupe();req(false)}
+    else endStroke();
     const [a,b]=[...ptrs.values()];
     gest={type:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,s0:s,tx0:tx,ty0:ty};
   }
@@ -990,10 +998,10 @@ stage.addEventListener('pointermove',e=>{
     const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
     const ns=Math.min(8,Math.max(fitS()*0.5,gest.s0*d/gest.d0));
     const ix=(gest.mx-gest.tx0)/gest.s0,iy=(gest.my-gest.ty0)/gest.s0;
-    s=ns;tx=mx-ix*s;ty=my-iy*s;apply();return;
+    s=ns;tx=mx-ix*s;ty=my-iy*s;fitted=false;apply();return;
   }
   if(gest.type==='tap'&&Math.hypot(p.x-gest.sx,p.y-gest.sy)>8)gest.type='pan';
-  if(gest.type==='pan'){tx=gest.tx0+p.x-gest.sx;ty=gest.ty0+p.y-gest.sy;apply()}
+  if(gest.type==='pan'){tx=gest.tx0+p.x-gest.sx;ty=gest.ty0+p.y-gest.sy;fitted=false;apply()}
   else if(gest.type==='paint'){const q=toImg(p);strokeTo(q.x,q.y);showRing(p);showLoupe(p,e)}
 });
 function up(e){
