@@ -17,7 +17,7 @@ Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlas
 - **Toleranz pro Griff-Farbe:** Die zuletzt bei einer Farbe genutzte Toleranz wird beim nächsten Boulder dieser Farbe wieder genommen.
 - **Farbzettel** (Schwierigkeitsgrad) am Griff bleiben auf Wunsch farbig.
 - **Bildstile:** Normal, Comic, Synthwave.
-- **Einstellungen:** Farben verstärken, Helligkeit des Hintergrunds, weiche Kanten.
+- **Einstellungen:** Farben verstärken, Umrisslinie in Griff-Farbe (dezent/mittel/kräftig), Helligkeit des Hintergrunds, weiche Kanten.
 - **Speichern oder Teilen** (Android-Teilen-Menü), danach „Nächster Boulder auf diesem Foto“.
 - **Automatisch gesichert:** Foto und Auswahl liegen laufend auf dem Gerät. Nach dem Schließen der App kann man
   mit „Letzte Bearbeitung fortsetzen“ weitermachen.

@@ -164,6 +164,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
     <summary>Weitere Einstellungen</summary>
     <div>
       <label class="sl"><span>Farben verstärken <output id="vbV"></output></span><input type="range" id="vb" min="0" max="100" step="5" value="0"></label>
+      <label class="sl"><span>Umrisslinie um die Griffe <output id="olV"></output></span><input type="range" id="ol" min="0" max="3" step="1" value="0"></label>
       <label class="sl"><span>Helligkeit Hintergrund <output id="bgV"></output></span><input type="range" id="bg" min="30" max="100" value="100"></label>
       <label class="sl"><span>Weiche Kanten <output id="feV"></output></span><input type="range" id="fe" min="0" max="4" value="1"></label>
       <label class="chk"><input type="checkbox" id="tags" checked> Farbzettel (Schwierigkeitsgrad) am Griff farbig lassen</label>
@@ -185,12 +186,13 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       </ol>
       <p class="hint"><b>KI-Umrisse:</b> Nach dem Laden analysiert die KI das Foto im Hintergrund (Anzeige neben „Alle“). Sobald „KI bereit“ erscheint, werden Griffe mit genauem Umriss erfasst – inklusive Schattenseite, Chalk und Schraubenlöchern. Bis dahin funktioniert alles mit der Farberkennung. Wenn das Handy es unterstützt, rechnet die KI auf dem Grafikchip (Anzeige „KI bereit (GPU)“) und ist dann deutlich schneller. Beim ersten Mal werden ca. 63 MB geladen und danach auf dem Gerät gespeichert; abschalten unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Bildstil</b> (Knopf „Stil“ mit Farbpalette oben rechts): jedes Tippen wechselt Normal → <b>Comic</b> (flächige Farben, schwarze Linien, dicker Umriss um die Griffe) → <b>Synthwave</b> (dunkle Neon-Wand in Lila/Blau, Griffe in echter Farbe mit Neon-Leuchten) → zurück zu Normal.</p>
+      <p class="hint"><b>Umrisslinie</b> (unter „Weitere Einstellungen“): zieht eine feine Linie in der jeweiligen Griff-Farbe um die markierten Griffe – dezent, mittel oder kräftig. Gilt für den normalen Stil; Comic und Synthwave haben eigene Umrisse.</p>
       <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
       <p class="hint"><b>Lupe:</b> Beim Malen und Radieren mit dem Finger zeigt eine Lupe über dem Finger vergrößert, was darunter passiert. Abschaltbar unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
       <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
       <p class="hint"><b>Updates:</b> Gibt es eine neue Version, erscheint oben „Neue Version verfügbar“. Mit „Neu laden“ wird sie übernommen.</p>
-      <p class="hint" id="verLine">Version 13</p>
+      <p class="hint" id="verLine">Version 14</p>
       <p class="hint"><b>Farbzettel</b> (Schwierigkeitsgrad) direkt am Griff bleiben automatisch farbig.</p>
       <p class="hint"><b>Bedienung:</b> Zwei Finger zum Zoomen und Verschieben, Symbol unten rechts zeigt wieder das ganze Bild. <b>Auge</b> gedrückt halten zeigt das Original. Rückgängig mit dem Pfeil oben links, Wiederherstellen mit dem Pfeil daneben (am Computer auch Strg+Z bzw. Strg+Y).</p>
     </div>
@@ -203,7 +205,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 const $=id=>document.getElementById(id);
 const stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d');
 const MAXS=2000;
-let style=0,cO=null,cG=null,ringA=null,ringB=null,sV=null,sE=null,rowM=null,lastNeon=null,W=0,H=0,N=0,orig,gray,Lc,Ac,Bc,Pa,Pb,Cn,A0=0,B0=0,label,alpha,tmp,stamp,queue,idata,out;
+let olA=null,olR=null,olG=null,olB=null,style=0,cO=null,cG=null,ringA=null,ringB=null,sV=null,sE=null,rowM=null,lastNeon=null,W=0,H=0,N=0,orig,gray,Lc,Ac,Bc,Pa,Pb,Cn,A0=0,B0=0,label,alpha,tmp,stamp,queue,idata,out;
 let gen=0,nextId=1,mode='wand',s=1,tx=0,ty=0,showOrig=false;
 let undoStack=[],redoStack=[],lastOp=null,lastSeed=null,dl=null,seedOf=new Map(),desc=new Map(),foundIds=new Set(),autoTol=0;
 
@@ -212,8 +214,8 @@ const msg=(t,warn)=>{const m=$('msg');m.textContent=t||'';m.classList.toggle('wa
 const busy=on=>{$('busy').style.display=on?'block':'none'};
 
 // ---------- settings ----------
-const sliders=['tol','bs','bg','fe','vb'];
-const fmt={tol:v=>v,bs:v=>v+' px',bg:v=>v+' %',fe:v=>v==0?'aus':v,vb:v=>v==0?'aus':v+' %'};
+const sliders=['tol','bs','bg','fe','vb','ol'];
+const fmt={tol:v=>v,bs:v=>v+' px',bg:v=>v+' %',fe:v=>v==0?'aus':v,vb:v=>v==0?'aus':v+' %',ol:v=>['aus','dezent','mittel','kräftig'][v]};
 try{const st=JSON.parse(localStorage.getItem('bf-settings2')||'{}');for(const k of sliders)if(st[k]!=null)$(k).value=st[k];if(st.tags!=null)$('tags').checked=st.tags;if(st.aion!=null)$('aion').checked=st.aion;if(st.loupe!=null)$('loupeOn').checked=st.loupe}catch(e){}
 const saveSettings=()=>{try{const o={};for(const k of sliders)o[k]=$(k).value;o.tags=$('tags').checked;o.aion=$('aion').checked;o.loupe=$('loupeOn').checked;localStorage.setItem('bf-settings2',JSON.stringify(o))}catch(e){}};
 $('tags').addEventListener('change',saveSettings);
@@ -377,6 +379,12 @@ function render(fast){
   let ro=0;if((cm||sy)&&!fast){ro=Math.max(3,Math.round(Math.max(W,H)/300));ringA.set(alpha);blur(ringA,ro);
     if(sy){ringB.set(alpha);blur(ringB,ro*5);lastNeon=neonColor()}}
   const neon=lastNeon||[255,42,140],lut2=sy?synLUT(neon):null;
+  // optional outline in each hold's own colour (normal style only; Comic and Synthwave draw their own outlines)
+  const olv=(!fast&&style===0)?+$('ol').value:0;let olr=0;
+  if(olv){olr=Math.max(2,Math.round(Math.max(W,H)/750*[0,1,1.6,2.3][olv]));
+    if(!olA||olA.length!==N){olA=new Uint8Array(N);olR=new Uint8Array(N);olG=new Uint8Array(N);olB=new Uint8Array(N)}
+    for(let i=0,j=0;i<N;i++,j+=4){if(label[i]){olA[i]=255;olR[i]=orig[j];olG[i]=orig[j+1];olB[i]=orig[j+2]}else olA[i]=olR[i]=olG[i]=olB[i]=0}
+    blur(olA,olr);blur(olR,olr);blur(olG,olr);blur(olB,olr)}
   const fe=fast?0:+$('fe').value;if(fe)blur(alpha,fe);
   const k=+$('bg').value/100,vb=style===2&&sV?Math.max(0.5,+$('vb').value/100):+$('vb').value/100;
   // "Farben verstärken": dark holds get a little lighter (gamma on brightness), all holds more saturated;
@@ -407,6 +415,14 @@ function render(fast){
     else{const t=a/255,u=1-t;out[j]=r*t+g0*u;out[j+1]=gg*t+g1*u;out[j+2]=b*t+g2*u}
     out[j+3]=255;
   }
+  if(olr){
+    // line just outside the hold; colour = average of the hold pixels next to it, a bit brighter and more saturated
+    const op=[0,0.7,0.82,0.95][olv];
+    for(let i=0,j=0;i<N;i++,j+=4){const a=olA[i];if(a<10||label[i])continue;
+      const w=Math.min(1,(a-10)/50)*op,f=255/a;
+      let r=olR[i]*f,g=olG[i]*f,b=olB[i]*f;const y=0.299*r+0.587*g+0.114*b;
+      r=y+(r-y)*1.35;g=y+(g-y)*1.35;b=y+(b-y)*1.35;
+      out[j]+= (r-out[j])*w;out[j+1]+=(g-out[j+1])*w;out[j+2]+=(b-out[j+2])*w}}
   ctx.putImageData(idata,0,0);
   if(loupeP)drawLoupe();
   renderVer++;if(!fast){scheduleEncode();scheduleSave()}
@@ -1042,7 +1058,7 @@ $('orig').addEventListener('keyup',()=>origOn(false));
 let tolT=0;
 for(const k of sliders)$(k).addEventListener('input',()=>{
   showVals();saveSettings();
-  if(k==='bg'||k==='fe'||k==='vb')req(false);
+  if(k==='bg'||k==='fe'||k==='vb'||k==='ol')req(false);
   if(k==='tol'){tolTouched=true;rememberTol();clearTimeout(tolT);tolT=setTimeout(()=>{
     if(!lastOp||undoStack.length!==lastOp.len)return;
     const lo=lastOp;undoRaw();
