@@ -16,12 +16,15 @@ export function prepare(W, H, buf) {
   S.N = W * H;
   S.orig = new Uint8ClampedArray(buf);
   S.gray = new Uint8Array(S.N);
-  S.Lc = new Float32Array(S.N);
-  S.Ac = new Float32Array(S.N);
-  S.Bc = new Float32Array(S.N);
-  S.Pa = new Float32Array(S.N);
-  S.Pb = new Float32Array(S.N);
-  S.Cn = new Float32Array(S.N);
+  // colour values with half precision (16 bit): halves the memory, accuracy is far more than enough
+  // (lightness to about 0.03 of 100); older browsers without Float16Array use 32 bit
+  const F = typeof Float16Array === 'function' ? Float16Array : Float32Array;
+  S.Lc = new F(S.N);
+  S.Ac = new F(S.N);
+  S.Bc = new F(S.N);
+  S.Pa = new F(S.N);
+  S.Pb = new F(S.N);
+  S.Cn = new F(S.N);
   S.label = new Int32Array(S.N);
   S.alpha = new Uint8Array(S.N);
   S.tmp = new Uint8Array(S.N);

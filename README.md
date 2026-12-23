@@ -20,6 +20,9 @@ Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlas
 - **Bildstile:** Normal, Comic, Synthwave.
 - **Einstellungen:** Farben verstärken, Umrisslinie in Griff-Farbe (dezent/mittel/kräftig), Helligkeit des Hintergrunds, weiche Kanten.
 - **Speichern oder Teilen** (Android-Teilen-Menü), wahlweise in Originalauflösung, danach „Nächster Boulder auf diesem Foto“.
+- **Ausschnitt, Format & Beschriftung (freiwillig):** Ausschnitt mit festem Seitenverhältnis (frei, 4:5, 1:1, 9:16, 3:4, wie Foto),
+  Social-Media-Format mit unscharfem Rand statt Beschnitt, zwei Textzeilen und ein eigenes Logo in wählbarer Ecke, Vorschau.
+  Wirkt nur auf das gespeicherte bzw. geteilte Bild, auch in Originalauflösung.
 - **Automatisch gesichert:** Foto und Auswahl liegen laufend auf dem Gerät. Nach dem Schließen der App kann man
   mit „Letzte Bearbeitung fortsetzen“ weitermachen.
 - **Offline nutzbar** nach dem ersten Laden, mit Hinweis „Neue Version verfügbar“ bei Updates.
@@ -60,6 +63,8 @@ und brechen ab, wenn inzwischen ein anderes Foto geladen wurde.
 | `controls.js` | Knöpfe und Regler |
 | `storage.js` | Automatisch sichern / Fortsetzen (IndexedDB) |
 | `export.js` | Speichern, Teilen, Originalauflösung anstoßen |
+| `compose.js` | Fertiges Bild zusammensetzen: Ausschnitt, Format, Text, Logo; Vorschau |
+| `crop.js` | Ausschnitt-Rahmen auf dem Foto |
 | `update.js` | Service Worker und Update-Hinweis |
 
 | Rechenkern (`js/engine/`) | Aufgabe |
@@ -77,7 +82,7 @@ und brechen ab, wenn inzwischen ein anderes Foto geladen wurde.
 | `brush.js` | Pinsel, intelligenter Pinsel, Radierer |
 | `filters.js`, `styles.js` | Weichzeichner; Bildstile Comic und Synthwave |
 | `render.js` | Bild zusammensetzen und an die Seite schicken |
-| `fullres.js` | Bild in Originalauflösung |
+| `fullres.js` | Bild in Originalauflösung (in Streifen gerechnet, spart Speicher) |
 | `storage.js` | Stand für „automatisch sichern“ liefern und wiederherstellen |
 
 ## Dateien

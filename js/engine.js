@@ -57,6 +57,7 @@ worker.onmessage = async e => {
     case 'frame': {
       if (cv.width !== d.W || cv.height !== d.H) { cv.width = d.W; cv.height = d.H; }
       ctx.putImageData(new ImageData(new Uint8ClampedArray(d.buf), d.W, d.H), 0, 0);
+      send('buf', { buf: d.buf }, [d.buf], true);   // the canvas has copied it: the engine may reuse the buffer
       P.frameVer++;
       P.upto = d.upto; P.idle = d.idle; P.fast = d.fast;
       for (const fn of hooks.frame) fn(d.fast);

@@ -3,18 +3,21 @@ import { S } from './session.js';
 import { app } from './state.js';
 import { gauss } from './filters.js';
 
+const F16 = typeof Float16Array === 'function' ? Float16Array : Float32Array;
+
 // Comic: smoothed colours with a few flat brightness steps (cel shading) plus black ink lines from a difference of
 // two blurs (XDoG). Computed once per photo; the selection is drawn on top of it in render().
 function buildComic() {
   const { W, H, N, orig, gray } = S;
   const sc = Math.max(1, Math.round(Math.max(W, H) / 1000)),
     t = new Float32Array(N);
-  const R = new Float32Array(N),
-    G = new Float32Array(N),
-    B = new Float32Array(N),
+  // smoothed colours with half precision (plenty for 0…255); the two layers for the ink lines stay exact
+  const R = new F16(N),
+    G = new F16(N),
+    B = new F16(N),
     Y1 = new Float32Array(N),
     Y2 = new Float32Array(N),
-    Y3 = new Float32Array(N);
+    Y3 = new F16(N);
   for (let i = 0, j = 0; i < N; i++, j += 4) {
     R[i] = orig[j];
     G[i] = orig[j + 1];
@@ -69,8 +72,8 @@ function buildSynth() {
   const { W, H, N, gray } = S;
   const sc = Math.max(1, Math.round(Math.max(W, H) / 1000)),
     t = new Float32Array(N),
-    Y = new Float32Array(N),
-    E = new Float32Array(N);
+    Y = new Float32Array(N),   // exact: the neon lines come from its gradient
+    E = new F16(N);
   for (let i = 0; i < N; i++) Y[i] = gray[i];
   gauss(Y, 2 * sc, t);
   // contrast stretch between the 2 % and 98 % brightness

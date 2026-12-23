@@ -8,7 +8,7 @@ const MODELS = 'boulderpics-models-effsam-ti-1';  // KI-Modell
 const KEEP = [VERSION, LIB, MODELS];
 
 const SHELL = ['./', 'index.html', 'version.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'sam-worker.js',
-  'js/ai.js', 'js/controls.js', 'js/dom.js', 'js/engine.js', 'js/export.js', 'js/log.js',
+  'js/ai.js', 'js/controls.js', 'js/dom.js', 'js/engine.js', 'js/export.js', 'js/compose.js', 'js/crop.js', 'js/log.js',
   'js/main.js', 'js/photo.js', 'js/settings.js', 'js/state.js', 'js/storage.js', 'js/update.js',
   'js/view.js', 'js/engine/actions.js', 'js/engine/ai.js', 'js/engine/brush.js', 'js/engine/colour.js', 'js/engine/dom.js',
   'js/engine/filters.js', 'js/engine/fullres.js', 'js/engine/history.js', 'js/engine/photo.js', 'js/engine/render.js', 'js/engine/segment.js',

@@ -102,6 +102,8 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
     </div>
   </div>
   <div class="ring" id="ring"></div>
+  <div class="crop" id="cropBox" hidden><i class="hd" data-c="tl"></i><i class="hd" data-c="tr"></i><i class="hd" data-c="bl"></i><i class="hd" data-c="br"></i></div>
+  <div class="cropbar" id="cropBar"><button class="sec" id="cropCancel">Abbrechen</button><button id="cropDone">Fertig</button></div>
   <canvas class="loupe" id="loupe" aria-hidden="true"></canvas>
   <div class="busy" id="busy">Rechne …</div>
   <div class="ov acts" id="acts">
@@ -156,6 +158,30 @@ input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;
 details{border-top:1px solid var(--line);padding-top:4px}
 details>div{display:grid;gap:12px;padding-top:8px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+summary output{margin-left:.4em;font-weight:400;color:var(--mute);font-size:14px}
+.grp{display:grid;gap:8px;padding:10px 0 4px;border-top:1px solid #e3ded7}
+.grp>b{font-size:15px}
+.fld{display:grid;gap:4px;font-size:15px;color:var(--mute)}
+.fld select,.grp input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;color:var(--ink);width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+#logoPrev{max-height:60px;max-width:160px;object-fit:contain;background:#d6d3cf;border-radius:8px;padding:4px}
+/* crop frame on the photo */
+.crop{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;outline:2px dashed rgba(255,255,255,.9);box-shadow:0 0 0 9999px rgba(0,0,0,.35);z-index:2}
+.crop.edit{pointer-events:auto;outline:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.6);touch-action:none;cursor:move}
+.crop .hd{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--acc);border:3px solid #fff;display:none}
+.crop.edit .hd{display:block}
+.crop .hd[data-c=tl]{left:0;top:0}.crop .hd[data-c=tr]{left:100%;top:0}.crop .hd[data-c=bl]{left:0;top:100%}.crop .hd[data-c=br]{left:100%;top:100%}
+.stage.cropping .ov{display:none!important}
+.cropbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:none;gap:8px;z-index:3}
+.cropbar.on{display:flex}
+.cropbar button{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:var(--accInk);font-weight:600}
+.cropbar button.sec{background:rgba(20,20,20,.85);color:#fff}
+/* preview of the finished picture */
+.pv{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:20;padding:16px}
+.pv.on{display:flex}
+.pv img{max-width:100%;max-height:calc(100dvh - 120px);object-fit:contain;border-radius:6px}
+.pv p{color:#ddd;margin:0;font-size:14px}
+.pv button{min-height:44px;padding:0 22px;border-radius:12px;border:0;background:#fff;color:#111;font-weight:600}
 #outWrap{display:none;gap:6px}
 #outWrap img{width:100%;border-radius:10px;display:block}
 </style>
@@ -179,6 +205,34 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
         <div class="row"><button id="logSend">Protokoll senden</button><button id="logClear">Leeren</button></div></div>
     </div>
   </details>
+  <details id="outOpts">
+    <summary>Ausschnitt, Format &amp; Beschriftung <output id="ooSum"></output></summary>
+    <div>
+      <p class="hint">Alles hier ist freiwillig und wirkt nur auf das gespeicherte bzw. geteilte Bild.</p>
+      <div class="grp"><b>Ausschnitt</b>
+        <label class="fld">Seitenverhältnis <select id="cropRatio"><option value="free">frei</option><option value="0.8">4:5</option><option value="1">1:1</option><option value="0.5625">9:16</option><option value="0.75">3:4</option><option value="orig">wie Foto</option></select></label>
+        <div class="row"><button id="cropEdit" disabled>Ausschnitt festlegen</button><button id="cropReset" disabled>Ganzes Bild</button></div>
+      </div>
+      <div class="grp"><b>Format für Social Media</b>
+        <label class="fld">Format <select id="outFmt"><option value="">wie Bild</option><option value="0.8">4:5 (Instagram-Beitrag)</option><option value="1">1:1 (quadratisch)</option><option value="0.5625">9:16 (Story)</option><option value="0.75">3:4</option></select></label>
+        <p class="hint">Fehlender Rand wird mit einer unscharfen, abgedunkelten Kopie des Bildes gefüllt – es wird nichts abgeschnitten.</p>
+      </div>
+      <div class="grp"><b>Beschriftung</b>
+        <input type="text" id="txt1" maxlength="60" placeholder="Zeile 1, z. B. Gelb · 6a" autocomplete="off">
+        <input type="text" id="txt2" maxlength="80" placeholder="Zeile 2, z. B. Schrauber · Datum" autocomplete="off">
+        <div class="row2"><label class="fld">Position <select id="txtPos"><option value="ul">unten links</option><option value="ur">unten rechts</option><option value="ol">oben links</option><option value="or">oben rechts</option></select></label>
+          <label class="fld">Größe <select id="txtSize"><option value="s">klein</option><option value="m" selected>mittel</option><option value="l">groß</option></select></label></div>
+      </div>
+      <div class="grp"><b>Logo</b>
+        <div class="row"><button id="logoPick">Logo wählen</button><button id="logoDel" disabled>Entfernen</button></div>
+        <input type="file" id="logoFile" accept="image/*" hidden>
+        <img id="logoPrev" alt="Logo" hidden>
+        <div class="row2"><label class="fld">Position <select id="logoPos"><option value="ul">unten links</option><option value="ur">unten rechts</option><option value="ol">oben links</option><option value="or" selected>oben rechts</option></select></label>
+          <label class="sl"><span>Größe <output id="logoSizeV"></output></span><input type="range" id="logoSize" min="8" max="40" value="18"></label></div>
+      </div>
+      <div class="row"><button id="ooPreview" disabled>Vorschau</button></div>
+    </div>
+  </details>
   <details>
     <summary>Kurzanleitung</summary>
     <div>
@@ -195,6 +249,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <p class="hint"><b>Umrisslinie</b> (unter „Weitere Einstellungen“): zieht eine feine Linie in der jeweiligen Griff-Farbe um die markierten Griffe – dezent, mittel oder kräftig. Gilt für den normalen Stil; Comic und Synthwave haben eigene Umrisse.</p>
       <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
       <p class="hint"><b>Originalauflösung:</b> Normalerweise wird mit bis zu 2000 px an der langen Seite gespeichert. Mit dem Häkchen „In Originalauflösung speichern“ (unter „Weitere Einstellungen“) überträgt die App die Auswahl beim Speichern bzw. Teilen auf das Originalfoto, bis 4096 px. Das dauert einige Sekunden; beim Teilen danach nochmal auf Teilen tippen. Gilt für den normalen Stil, Comic und Synthwave werden in Arbeitsauflösung gespeichert.</p>
+      <p class="hint"><b>Ausschnitt, Format &amp; Beschriftung</b> (eigener Bereich, freiwillig): <b>Ausschnitt festlegen</b> zeigt einen Rahmen auf dem Foto – innen verschieben, an den roten Ecken größer oder kleiner ziehen, dann „Fertig“. Das Seitenverhältnis lässt sich festlegen (z.B. 4:5 für Instagram). <b>Format</b> bringt das Bild auf ein Social-Media-Format, ohne etwas abzuschneiden: der Rand wird mit einer unscharfen Kopie gefüllt. Dazu bis zu zwei <b>Textzeilen</b> (z.B. Farbe und Grad) und ein eigenes <b>Logo</b> in einer wählbaren Ecke. Text, Logo und Format bleiben gespeichert, der Ausschnitt gilt nur für das aktuelle Foto. Mit <b>Vorschau</b> das fertige Bild ansehen.</p>
       <p class="hint"><b>Lupe:</b> Beim Malen und Radieren mit dem Finger zeigt eine Lupe über dem Finger vergrößert, was darunter passiert. Abschaltbar unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
       <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
@@ -209,5 +264,6 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 </main>
 
 <script type="module" src="js/main.js"></script>
+<div class="pv" id="pv" role="dialog" aria-label="Vorschau"><img id="pvImg" alt="Vorschau des fertigen Bildes"><p id="pvInfo"></p><button id="pvClose">Schließen</button></div>
 </body>
 </html>

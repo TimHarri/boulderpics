@@ -3,6 +3,8 @@ import { $, msg } from './dom.js';
 import { app } from './state.js';
 import { load } from './photo.js';
 import { P, call, hooks } from './engine.js';
+import { setCrop } from './crop.js';
+import { onOptsChange } from './compose.js';
 // photo and selection are kept on the phone (IndexedDB), so closing the app or an update loses nothing.
 // The selection is stored as runs (start, length, id): a few KB instead of several MB.
 export const DB = (() => {
@@ -32,7 +34,7 @@ export async function saveNow() {
   if (!P.N || app.restoring) return;
   try {
     const st = await call('snapshot');
-    if (st) await DB.put('state', st);
+    if (st) { st.crop = P.crop || null; await DB.put('state', st); }
   } catch (e) {}
 }
 export function scheduleSave() {
@@ -40,6 +42,8 @@ export function scheduleSave() {
   clearTimeout(saveT);
   saveT = setTimeout(saveNow, 1200);
 }
+// the crop frame is saved with the selection
+onOptsChange(scheduleSave);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && saveT) saveNow();
 });
@@ -60,6 +64,7 @@ async function resume() {
   load(ph.blob, async () => {
     try {
       if (st) await call('restore', { st });
+      if (st && st.crop) setCrop(st.crop);
     } finally {
       app.restoring = false;
     }

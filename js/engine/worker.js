@@ -4,7 +4,7 @@ import { cfg, post, msg, busy, seq } from './dom.js';
 import { S } from './session.js';
 import { app } from './state.js';
 import { prepare } from './photo.js';
-import { render, req, flushRender, tick } from './render.js';
+import { render, req, flushRender, tick, giveBack, QUAL } from './render.js';
 import { buildStyle } from './styles.js';
 import { doWand, doAll, simOffer, queueIdle } from './actions.js';
 import { undoRaw, redoRaw, clearAll, pushOp, updateButtons } from './history.js';
@@ -12,7 +12,7 @@ import { newBoulder, rememberTol } from './tolerance.js';
 import { startStroke, strokeTo, endStroke, cancelStroke } from './brush.js';
 import { setSamState, samMaskResult, samCancelAll } from './ai.js';
 import { snapshot, restore } from './storage.js';
-import { fullResBlob } from './fullres.js';
+import { fullResBitmap } from './fullres.js';
 
 // errors inside the worker go to the page's error log
 const text = x => (x && (x.stack || x.message)) || String(x);
@@ -87,6 +87,10 @@ const commands = {
   },
   style(d) {
     app.style = d.style;
+    // keep only the intermediate data of the style in use (frees up to ~25 MB)
+    if (app.style !== 1) S.cO = S.cG = null;
+    if (app.style !== 2) S.sV = S.sE = S.rowM = S.ringB = S.lastNeon = null;
+    if (app.style === 0) S.ringA = null;
     if (S.N && (app.style === 1 && !S.cO || app.style === 2 && !S.sV)) {
       busy(true);
       buildStyle();
@@ -127,6 +131,9 @@ const commands = {
     setSamState(d.v);
     if (d.v !== 'ready') samCancelAll();
   },
+  buf(d) {
+    giveBack(d.buf);
+  },
   samMask(d) {
     samMaskResult(d.id, d.sm);
   },
@@ -135,8 +142,24 @@ const commands = {
     flushRender();
     return { idle: queueIdle() };
   },
+  // memory of the current photo's data (typed arrays), in MB, per item
+  mem() {
+    const o = {};
+    let sum = 0;
+    for (const [k, v] of Object.entries(S)) if (v && v.buffer instanceof ArrayBuffer) {
+      o[k] = +(v.byteLength / 1e6).toFixed(1);
+      sum += v.byteLength;
+    }
+    o.gesamt = +(sum / 1e6).toFixed(1);
+    return o;
+  },
   async fullres(d) {
-    return { blob: await fullResBlob(d.bitmap, d.w, d.h) };
+    const bm = await fullResBitmap(d.bitmap, d.w, d.h);
+    if (!bm || d.raw) return { bitmap: bm };
+    // plain picture: turned into a JPG right here
+    const c = new OffscreenCanvas(bm.width, bm.height);
+    c.getContext('bitmaprenderer').transferFromImageBitmap(bm);
+    return { blob: await c.convertToBlob({ type: 'image/jpeg', quality: QUAL }) };
   }
 };
 
@@ -147,7 +170,7 @@ self.onmessage = async e => {
     const fn = commands[d.t];
     if (!fn) throw new Error('unbekannter Auftrag: ' + d.t);
     const r = await fn(d);
-    if (d.rid) post({ t: 'reply', rid: d.rid, r }, r && r.runs ? [r.runs.buffer] : []);
+    if (d.rid) post({ t: 'reply', rid: d.rid, r }, r && r.runs ? [r.runs.buffer] : r && r.bitmap ? [r.bitmap] : []);
     if (d.seq) tick();
   } catch (err) {
     console.error(err);

@@ -5,6 +5,7 @@ import { showNext } from './controls.js';
 import { busy } from './dom.js';
 import { P, call, send, upToDate, hooks } from './engine.js';
 import { log } from './log.js';
+import { composing, composeBlob, opts, onOptsChange } from './compose.js';
 
 let dl = null;
 (async () => {
@@ -94,21 +95,36 @@ async function shareBlob(b) {
 // "In Originalauflösung speichern": prepared on demand (takes a few seconds), then kept until the picture changes
 export const QUAL = 0.92;
 // the finished JPG is prepared in the background after every change, so saving can start at once
+// The picture on screen as JPG – with crop, format, text and logo when any of them is set.
+// stamp: picture version and option version it was made for
+const stamp = () => P.frameVer + ':' + opts.ver;
+async function encodeScreen() {
+  if (composing()) {
+    const r = await composeBlob(cv, QUAL);
+    return { b: r.blob, info: r.w + ' × ' + r.h };
+  }
+  const b = await new Promise(res => cv.toBlob(res, 'image/jpeg', QUAL));
+  return b && { b, info: null };
+}
 let encT = 0;
 export function scheduleEncode() {
   clearTimeout(encT);
-  const v = P.frameVer;
-  encT = setTimeout(() => {
-    if (v !== P.frameVer || app.showOrig || !upToDate()) return;
-    cv.toBlob(b => {
-      if (b && v === P.frameVer) P.ready = { v, b };
-    }, 'image/jpeg', QUAL);
+  const v = stamp();
+  encT = setTimeout(async () => {
+    if (v !== stamp() || app.showOrig || !upToDate()) return;
+    const r = await encodeScreen();
+    if (r && v === stamp()) P.ready = { v, ...r };
   }, 500);
 }
 hooks.frame.push(fast => {
   if (!fast) scheduleEncode();
 });
-const readyNow = () => P.ready && P.ready.v === P.frameVer && upToDate() && !app.showOrig;
+// new crop, format or text: prepared pictures are out of date
+onOptsChange(() => {
+  P.ready = P.readyFull = null;
+  scheduleEncode();
+});
+const readyNow = () => P.ready && P.ready.v === stamp() && upToDate() && !app.showOrig;
 // make sure the picture on screen is final (the engine draws everything still pending first)
 async function finalPicture() {
   if (app.showOrig) {
@@ -136,20 +152,28 @@ function decode(blob) {
 }
 // prepared on demand (takes a few seconds), then kept until the picture changes
 const wantFull = () => $('fullres').checked && !app.showOrig && !!fullSize();
-const fullReady = () => P.readyFull && P.readyFull.v === P.frameVer && upToDate();
+const fullReady = () => P.readyFull && P.readyFull.v === stamp() && upToDate();
 async function makeFull() {
   const src = P.src, size = fullSize();
   busy(true);
   try {
     const t0 = performance.now();
     await call('flush');
-    const v = P.frameVer;
-    // the page reads the original (turned upright like on screen), the engine puts the picture together
+    const v = stamp(), comp = composing();
+    // the page reads the original (turned upright like on screen), the engine puts the picture together;
+    // with crop/format/text the engine hands back the picture itself, so it is turned into a JPG only once
     const bitmap = await createImageBitmap(await decode(src));
-    const r = await call('fullres', { bitmap, w: size.w, h: size.h }, [bitmap]);
-    if (!r || !r.blob || src !== P.src) return null;
-    log('Info', `Originalauflösung ${size.w}×${size.h} erstellt in ${Math.round(performance.now() - t0)} ms`);
-    P.readyFull = { v, b: r.blob, info: size.w + ' × ' + size.h };
+    const r = await call('fullres', { bitmap, w: size.w, h: size.h, raw: comp }, [bitmap]);
+    if (!r || !(r.blob || r.bitmap) || src !== P.src) return null;
+    let b = r.blob, info = size.w + ' × ' + size.h;
+    if (comp) {
+      const c = await composeBlob(r.bitmap, QUAL);
+      r.bitmap.close();
+      b = c.blob;
+      info = c.w + ' × ' + c.h;
+    }
+    log('Info', `Originalauflösung ${info} erstellt in ${Math.round(performance.now() - t0)} ms`);
+    P.readyFull = { v, b, info };
     return P.readyFull;
   } catch (e) {
     console.error(e);
@@ -172,10 +196,8 @@ $('share').addEventListener('click', async () => {
   } // must start inside the tap
   msg('Bild wird vorbereitet – gleich nochmal auf Teilen tippen.');
   await finalPicture();
-  const v = P.frameVer;
-  cv.toBlob(b => {
-    if (b) P.ready = { v, b };
-  }, 'image/jpeg', QUAL);
+  const v = stamp(), r = await encodeScreen();
+  if (r) P.ready = { v, ...r };
 });
 $('save').addEventListener('click', async () => {
   if (!P.N) return;
@@ -188,19 +210,17 @@ $('save').addEventListener('click', async () => {
   }
   // already prepared: hand it over right inside the tap (fastest, may even skip the confirmation)
   if (readyNow()) {
-    deliver(P.ready.b, name);
+    deliver(P.ready.b, name, P.ready.info);
     return;
   }
   msg('Bild wird vorbereitet …');
   await finalPicture();
-  const v = P.frameVer;
-  cv.toBlob(b => {
-    if (!b) {
-      msg('Export fehlgeschlagen.', true);
-      return;
-    }
-    P.ready = { v, b };
-    deliver(b, name);
-  }, 'image/jpeg', QUAL);
+  const v = stamp(), r = await encodeScreen();
+  if (!r) {
+    msg('Export fehlgeschlagen.', true);
+    return;
+  }
+  P.ready = { v, ...r };
+  deliver(r.b, name, r.info);
 });
 // app updates: a new version is fetched in the background and offered here; reload only when the user taps

@@ -6,8 +6,11 @@ import { app } from './state.js';
 export let s = 1,
   tx = 0,
   ty = 0;
+// other parts of the page that sit on the photo (crop frame) follow zoom and panning
+export const onView = [];
 function apply() {
   cv.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+  for (const fn of onView) fn();
 }
 let fitted = true,
   lastSz = null;
@@ -36,7 +39,7 @@ function zoomAt(cx, cy, f) {
   ty = cy - py * s;
   apply();
 }
-function local(e) {
+export function local(e) {
   const r = stage.getBoundingClientRect();
   return {
     x: e.clientX - r.left,
@@ -131,7 +134,7 @@ function showRing(p) {
   ring.style.display = 'block';
 }
 stage.addEventListener('pointerdown', e => {
-  if (!P.N || e.target.closest('.ov')) return;
+  if (!P.N || e.target.closest('.ov,.crop,.cropbar')) return;
   $('nextWrap').style.display = 'none';
   $('simWrap').style.display = 'none';
   stage.setPointerCapture(e.pointerId);
@@ -140,7 +143,8 @@ stage.addEventListener('pointerdown', e => {
   if (ptrs.size === 1) {
     const pan = e.button !== 0 || e.shiftKey;
     gest = {
-      type: pan ? 'pan' : app.mode === 'wand' ? 'tap' : 'paint',
+      // while the crop frame is being set, the photo can only be moved and zoomed
+      type: pan || app.cropEdit ? 'pan' : app.mode === 'wand' ? 'tap' : 'paint',
       sx: p.x,
       sy: p.y,
       tx0: tx,

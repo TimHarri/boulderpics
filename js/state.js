@@ -6,5 +6,6 @@ export const app = {
   mode: 'wand',
   showOrig: false,
   stroke: null,
-  restoring: false
+  restoring: false,
+  cropEdit: false
 };

@@ -6,6 +6,8 @@ import './settings.js';
 import { startEngine } from './engine.js';
 import './ai.js';
 import './view.js';
+import './compose.js';
+import './crop.js';
 import './photo.js';
 import './controls.js';
 import './storage.js';

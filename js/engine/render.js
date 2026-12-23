@@ -8,8 +8,14 @@ import { queueIdle } from './actions.js';
 
 export const QUAL = 0.92;
 // hand the finished picture to the page (a copy, so drawing the next one can start at once)
+const spare = [];   // picture buffers the page has handed back
+export function giveBack(buf) {
+  if (spare.length < 2) spare.push(buf);
+}
 function postFrame(fast) {
-  const buf = S.out.slice().buffer;
+  let buf = spare.pop();
+  while (buf && buf.byteLength !== S.out.byteLength) buf = spare.pop();
+  if (buf) new Uint8ClampedArray(buf).set(S.out);else buf = S.out.slice().buffer;
   post({ t: 'frame', buf, W: S.W, H: S.H, fast: !!fast, upto: seq.last, idle: queueIdle() && !app.stroke }, [buf]);
 }
 export function render(fast) {
@@ -41,6 +47,7 @@ export function render(fast) {
     lut2 = sy ? synLUT(neon) : null;
   // optional outline in each hold's own colour (normal style only; Comic and Synthwave draw their own outlines)
   const olv = !fast && app.style === 0 ? +$('ol').value : 0;
+  if (!fast && !olv && S.olA) S.olA = S.olR = S.olG = S.olB = S.olOv = null;   // outline off: free its layers
   let olr = 0;
   if (olv) {
     olr = Math.max(2, Math.round(Math.max(W, H) / 750 * [0, 1, 1.6, 2.3][olv]));
