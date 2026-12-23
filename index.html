@@ -64,8 +64,12 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
 .empty.drag{background:#1d1d1d}
 .empty .resume{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px;min-height:52px;padding:6px 20px;border-radius:12px;background:transparent;color:#eee;border:1px solid #555;font-size:16px;font-weight:600}
 .empty .resume[hidden]{display:none}
+.empty .multi0{margin-top:12px;min-height:48px;padding:0 20px;border-radius:12px;background:transparent;color:#eee;border:1px solid #555;font-size:16px;font-weight:600}
+.qbar{right:10px;top:62px;gap:0;border:1px solid #444;border-radius:10px;overflow:hidden;background:rgba(20,20,20,.82);color:#fff;align-items:center}
+.qbar button{border:0;border-radius:0;font-size:20px;background:none}
+.qbar span{min-width:3em;text-align:center;font-size:15px;font-weight:600;white-space:nowrap}
 .empty .resume small{font-weight:400;color:#a5a5a5;font-size:13px}
-.ov{position:absolute;display:none;gap:6px}
+.ov{position:absolute;display:none;gap:6px;z-index:2}
 .ov button{background:rgba(20,20,20,.82);color:#fff;border-color:#444;min-width:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
 .ov button:disabled{opacity:.4}
 .acts{left:10px;top:10px}.eye{right:10px;top:10px}.zoom{right:10px;bottom:10px}
@@ -81,13 +85,16 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
 @media(max-width:370px){#all{font-size:0;gap:0}#all .ico{font-size:15px}#styN{max-width:5.2em;overflow:hidden;text-overflow:ellipsis}}
 .aist.ok{color:#9be89b}
 .busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(20,20,20,.85);color:#fff;padding:6px 12px;border-radius:20px;font-size:14px;display:none}
-.toast{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:rgba(20,20,20,.9);color:#fff;padding:8px 14px;border-radius:12px;font-size:14px;line-height:1.35;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast{z-index:2;position:absolute;left:50%;bottom:66px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:rgba(20,20,20,.9);color:#fff;padding:8px 14px;border-radius:12px;font-size:14px;line-height:1.35;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
 .toast.show{opacity:1}.toast.warn{background:rgba(160,24,18,.95)}
-.next,.sim{left:50%;transform:translateX(-50%);bottom:118px}
+.next,.sim{left:50%;transform:translateX(-50%);bottom:138px}
 .sim{gap:0;border:1px solid #444;border-radius:10px;overflow:hidden}
 .sim button{border:0;border-radius:0;white-space:nowrap;font-weight:600}
 .sim button+button{border-left:1px solid #444;min-width:44px}
+.next{flex-direction:column;align-items:center}
+.next button[hidden]{display:none}
 .next button{background:var(--acc);border-color:var(--acc);font-weight:600;white-space:nowrap}
+.next button:not([hidden])+button{background:rgba(20,20,20,.9);border-color:#666}
 .ring{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #000;border-radius:50%;pointer-events:none;display:none}
 .loupe{position:absolute;left:0;top:0;width:132px;height:132px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;display:none;background:#000;z-index:3}
 </style>
@@ -97,6 +104,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
   <div class="empty" id="empty">
     <div>
       <label class="pick">Foto wählen<input type="file" id="file" accept="image/*" hidden></label>
+      <div><button class="multi0" id="multi0">Mehrere Fotos wählen</button><input type="file" id="files" accept="image/*" multiple hidden></div>
       <div><button class="resume" id="resume" hidden>Letzte Bearbeitung fortsetzen<small id="resumeT"></small></button></div>
       <p>Dann die Griffe des Boulders antippen – alles andere wird schwarzweiß. Fertig als JPG für TopLogger.</p>
     </div>
@@ -129,7 +137,8 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
   </div>
   <p class="toast" id="msg" role="status"></p>
   <div class="ov sim" id="simWrap"><button id="sim">Ähnliche entfernen</button><button id="simX" aria-label="Nicht entfernen">✕</button></div>
-  <div class="ov next" id="nextWrap"><button id="next"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>Nächster Boulder auf diesem Foto</button></div>
+  <div class="ov qbar" id="qBar" role="group" aria-label="Fotoliste"><button id="qPrev" aria-label="Voriges Foto">‹</button><span id="qPos"></span><button id="qNext" aria-label="Nächstes Foto">›</button></div>
+  <div class="ov next" id="nextWrap"><button id="nextPhoto" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg><span id="nextPhotoN"></span></button><button id="next"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>Nächster Boulder auf diesem Foto</button></div>
 </div>
 
 <style>
@@ -189,6 +198,8 @@ summary output{margin-left:.4em;font-weight:400;color:var(--mute);font-size:14px
   <div id="outWrap"><img id="outImg" alt="Fertiges Bild"><p class="hint">Bild gedrückt halten (Handy) oder Rechtsklick → „Bild speichern unter …“.</p></div>
   <label class="sl"><span>Toleranz (wirkt auch auf den letzten Tipp) <output id="tolV"></output></span><input type="range" id="tol" min="6" max="60" value="18"></label>
   <label class="sl" id="bsRow" hidden><span>Pinselgröße <output id="bsV"></output></span><input type="range" id="bs" min="8" max="90" value="28"></label>
+  <p class="hint" id="qInfo" hidden></p>
+  <div class="row"><button id="multi">Mehrere Fotos wählen</button><button id="qEnd" hidden>Liste beenden</button></div>
   <details>
     <summary>Weitere Einstellungen</summary>
     <div>
@@ -251,6 +262,7 @@ summary output{margin-left:.4em;font-weight:400;color:var(--mute);font-size:14px
       <p class="hint"><b>Originalauflösung:</b> Normalerweise wird mit bis zu 2000 px an der langen Seite gespeichert. Mit dem Häkchen „In Originalauflösung speichern“ (unter „Weitere Einstellungen“) überträgt die App die Auswahl beim Speichern bzw. Teilen auf das Originalfoto, bis 4096 px. Das dauert einige Sekunden; beim Teilen danach nochmal auf Teilen tippen. Gilt für den normalen Stil, Comic und Synthwave werden in Arbeitsauflösung gespeichert.</p>
       <p class="hint"><b>Ausschnitt, Format &amp; Beschriftung</b> (eigener Bereich, freiwillig): <b>Ausschnitt festlegen</b> zeigt einen Rahmen auf dem Foto – innen verschieben, an den roten Ecken größer oder kleiner ziehen, dann „Fertig“. Das Seitenverhältnis lässt sich festlegen (z.B. 4:5 für Instagram). <b>Format</b> bringt das Bild auf ein Social-Media-Format, ohne etwas abzuschneiden: der Rand wird mit einer unscharfen Kopie gefüllt. Dazu bis zu zwei <b>Textzeilen</b> (z.B. Farbe und Grad) und ein eigenes <b>Logo</b> in einer wählbaren Ecke. Text, Logo und Format bleiben gespeichert, der Ausschnitt gilt nur für das aktuelle Foto. Mit <b>Vorschau</b> das fertige Bild ansehen.</p>
       <p class="hint"><b>Lupe:</b> Beim Malen und Radieren mit dem Finger zeigt eine Lupe über dem Finger vergrößert, was darunter passiert. Abschaltbar unter „Weitere Einstellungen“.</p>
+      <p class="hint"><b>Mehrere Fotos nacheinander:</b> Mit <b>Mehrere Fotos wählen</b> (Startbildschirm oder unter dem Regler Toleranz) nimmst du mehrere Fotos auf einmal. Nach dem Speichern oder Teilen geht es mit <b>Nächstes Foto</b> weiter, mit den Pfeilen ‹ › oben rechts im Bild kannst du jederzeit blättern. Jedes Foto behält seine Auswahl und seinen Ausschnitt, ein Häkchen zeigt, was schon gespeichert ist. Weitere Fotos kommen mit <b>Fotos hinzufügen</b> dazu. Text, Logo, Format und Bildstil gelten für alle Fotos.</p>
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
       <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
       <p class="hint"><b>Fehlerprotokoll:</b> Die App schreibt Fehler und wichtige Ereignisse mit, beim Speichern auch, wie lange das Zeichnen auf dem Handy dauert. Falls etwas nicht klappt, unter „Weitere Einstellungen“ auf „Protokoll senden“ tippen und es weiterleiten – es enthält keine Fotos.</p>

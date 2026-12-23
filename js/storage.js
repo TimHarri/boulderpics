@@ -5,6 +5,7 @@ import { load } from './photo.js';
 import { P, call, hooks } from './engine.js';
 import { setCrop } from './crop.js';
 import { onOptsChange } from './compose.js';
+import { restoreList, listInfo, update as showList } from './queue.js';
 // photo and selection are kept on the phone (IndexedDB), so closing the app or an update loses nothing.
 // The selection is stored as runs (start, length, id): a few KB instead of several MB.
 export const DB = (() => {
@@ -23,7 +24,13 @@ export const DB = (() => {
   }));
   return {
     get: k => tx('readonly', st => st.get(k)),
-    put: (k, v) => tx('readwrite', st => st.put(v, k))
+    put: (k, v) => tx('readwrite', st => st.put(v, k)),
+    keys: () => tx('readonly', st => st.getAllKeys()),
+    // delete entries whose key starts with one of the prefixes, except those of the given ids
+    prune: async (prefixes, ids) => {
+      const old = (await tx('readonly', st => st.getAllKeys())).filter(k => prefixes.some(p => k.startsWith(p) && !ids.includes(k.slice(p.length))));
+      for (const k of old) await tx('readwrite', st => st.delete(k));
+    }
   };
 })();
 let saveT = 0;
@@ -32,9 +39,14 @@ export async function saveNow() {
   clearTimeout(saveT);
   saveT = 0;
   if (!P.N || app.restoring) return;
+  const pid = P.pid, crop = P.crop || null;
   try {
     const st = await call('snapshot');
-    if (st) { st.crop = P.crop || null; await DB.put('state', st); }
+    if (!st) return;
+    st.pid = pid;
+    st.crop = crop;
+    await DB.put('state', st);
+    if (hooks.inList && hooks.inList(pid)) await DB.put('qs-' + pid, st);   // photo list: every photo keeps its own state
   } catch (e) {}
 }
 export function scheduleSave() {
@@ -55,20 +67,19 @@ async function resume() {
   try {
     ph = await DB.get('photo');
     st = await DB.get('state');
+    // closed in the middle of changing photos: take the state that belongs to this photo
+    if (ph && st && st.pid !== ph.pid) st = await DB.get('qs-' + ph.pid);
+    if (ph) await restoreList(ph.pid);
   } catch (e) {}
   if (!ph || !ph.blob) {
     msg('Keine gespeicherte Bearbeitung gefunden.', true);
     return;
   }
-  app.restoring = true;
-  load(ph.blob, async () => {
-    try {
-      if (st) await call('restore', { st });
-      if (st && st.crop) setCrop(st.crop);
-    } finally {
-      app.restoring = false;
-    }
-  });
+  await load(ph.blob, { pid: ph.pid, keep: true, after: async () => {
+    if (st) await call('restore', { st });
+    if (st && st.crop) setCrop(st.crop);
+  } });
+  showList();
 }
 $('resume').addEventListener('click', resume);
 (async () => {
@@ -80,10 +91,11 @@ $('resume').addEventListener('click', resume);
     }
     const st = await DB.get('state'),
       ph = await DB.get('photo');
-    if (P.N || !ph || !st || !st.runs || !st.runs.length) return;
+    const list = ph ? await listInfo(ph.pid) : '';
+    if (P.N || !ph || !st || !list && (!st.runs || !st.runs.length || st.pid !== ph.pid)) return;
     const d = new Date(st.t),
       p2 = n => String(n).padStart(2, '0');
-    $('resumeT').textContent = `vom ${p2(d.getDate())}.${p2(d.getMonth() + 1)}. um ${p2(d.getHours())}:${p2(d.getMinutes())} Uhr`;
+    $('resumeT').textContent = `vom ${p2(d.getDate())}.${p2(d.getMonth() + 1)}. um ${p2(d.getHours())}:${p2(d.getMinutes())} Uhr${list ? ' · ' + list : ''}`;
     $('resume').hidden = false;
   } catch (e) {}
 })();

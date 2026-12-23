@@ -10,12 +10,14 @@ export const hooks = {
   frame: [],            // fn(fast) after a picture was drawn
   sliderSet: null,      // fn(id) when the engine moved a slider
   samMask: null,        // async fn(x, y) -> {logits, w, h, scale} | null
-  cfg: null             // fn() -> current settings of the page
+  cfg: null,            // fn() -> current settings of the page
+  inList: null          // fn(pid) -> photo belongs to the photo list
 };
 
 // what the page knows about the current photo
 export const P = {
   N: 0, W: 0, H: 0,       // working resolution
+  pid: undefined, crop: null, // the photo's own number, crop frame
   src: null, srcW: 0, srcH: 0, // original file (for "In Originalauflösung speichern")
   orig: null,             // working-resolution pixels (for the AI model)
   frameVer: 0,            // counts the pictures received

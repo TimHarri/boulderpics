@@ -133,7 +133,8 @@ hooks.frame.push(() => {
   if (P.src !== lastSrc) {
     lastSrc = P.src;
     if (app.cropEdit) endEdit(false);
-    if (P.crop) { P.crop = null; summary(); }
+    P.crop = null;
+    summary();
     show();
   }
   buttons();

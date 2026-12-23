@@ -3,6 +3,7 @@ import { $ } from './dom.js';
 import { P } from './engine.js';
 import { saveNow } from './storage.js';
 import { log } from './log.js';
+import { listStored } from './queue.js';
 
 // app updates: a new version is fetched in the background and offered here; reload only when the user taps
 if ('serviceWorker' in navigator) window.addEventListener('load', async () => {
@@ -22,6 +23,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', async () => {
             sessionStorage.setItem('bp-resume', '1');
           } catch (e) {}
           await saveNow();
+          await listStored();
         }
         w.postMessage('skip');
       };

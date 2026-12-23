@@ -23,6 +23,8 @@ Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlas
 - **Ausschnitt, Format & Beschriftung (freiwillig):** Ausschnitt mit festem Seitenverhältnis (frei, 4:5, 1:1, 9:16, 3:4, wie Foto),
   Social-Media-Format mit unscharfem Rand statt Beschnitt, zwei Textzeilen und ein eigenes Logo in wählbarer Ecke, Vorschau.
   Wirkt nur auf das gespeicherte bzw. geteilte Bild, auch in Originalauflösung.
+- **Mehrere Fotos nacheinander:** Fotoliste mit Blättern, „Nächstes Foto“ nach dem Speichern und Häkchen für gespeicherte Fotos.
+  Jedes Foto behält Auswahl und Ausschnitt, auch nach dem Schließen der App.
 - **Automatisch gesichert:** Foto und Auswahl liegen laufend auf dem Gerät. Nach dem Schließen der App kann man
   mit „Letzte Bearbeitung fortsetzen“ weitermachen.
 - **Offline nutzbar** nach dem ersten Laden, mit Hinweis „Neue Version verfügbar“ bei Updates.
@@ -57,7 +59,8 @@ und brechen ab, wenn inzwischen ein anderes Foto geladen wurde.
 | `dom.js`, `state.js` | Seitenelemente, Meldungen; Zustand der Oberfläche (Werkzeug, Stil, Original-Ansicht) |
 | `settings.js` | Regler und Häkchen laden, speichern, anzeigen, an den Rechenkern geben |
 | `engine.js` | Verbindung zum Rechenkern: Aufträge, Antworten, Bilder anzeigen |
-| `photo.js` | Foto öffnen, in Arbeitsauflösung zeichnen, an den Rechenkern geben |
+| `photo.js` | Foto laden, in Arbeitsauflösung zeichnen, an den Rechenkern geben |
+| `queue.js` | Fotos auswählen, Fotoliste (mehrere Fotos nacheinander) |
 | `ai.js` | KI-Modell (EfficientSAM-Ti in `sam-worker.js`) laden, Foto analysieren, Umrisse liefern |
 | `view.js` | Zoom, Gesten, Pinselkreis, Lupe |
 | `controls.js` | Knöpfe und Regler |

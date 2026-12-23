@@ -1,7 +1,7 @@
 // BoulderPics – Speichern und Teilen.
 import { $, cv, msg } from './dom.js';
 import { app } from './state.js';
-import { showNext } from './controls.js';
+import { saved } from './queue.js';
 import { busy } from './dom.js';
 import { P, call, send, upToDate, hooks } from './engine.js';
 import { log } from './log.js';
@@ -24,6 +24,7 @@ async function logStats() {
   } catch (e) {}
 }
 async function deliver(b, name, info) {
+  const pid = P.pid;
   log('Info', `Gespeichert: ${info || P.W + ' × ' + P.H}, ${Math.round(b.size / 1024)} KB`);
   logStats();
   if (!dl && window.top === window) {
@@ -36,7 +37,7 @@ async function deliver(b, name, info) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
     msg('Gespeichert' + (info ? ' (' + info + ')' : '') + ': ' + name);
-    showNext();
+    saved(pid);
     return;
   }
   if (dl) {
@@ -46,7 +47,7 @@ async function deliver(b, name, info) {
         data: b
       });
       msg('Gespeichert: ' + name);
-      showNext();
+      saved(pid);
       return;
     } catch (err) {
       if (err && err.code === 'declined') {
@@ -64,7 +65,7 @@ async function deliver(b, name, info) {
     block: 'start'
   });
   msg('Fertig – Bild unten speichern.');
-  showNext();
+  saved(pid);
 }
 function fileName() {
   const d = new Date(),
@@ -86,6 +87,7 @@ const canShareFiles = (() => {
 })();
 if (canShareFiles) $('share').hidden = false;
 async function shareBlob(b) {
+  const pid = P.pid;
   try {
     await navigator.share({
       files: [new File([b], fileName(), {
@@ -95,7 +97,7 @@ async function shareBlob(b) {
     msg('Geteilt.');
     log('Info', `Geteilt: ${Math.round(b.size / 1024)} KB`);
     logStats();
-    showNext();
+    saved(pid);
   } catch (err) {
     if (err && err.name === 'AbortError') return;
     log('Warnung', 'Teilen fehlgeschlagen: ' + (err && (err.name + ' ' + err.message)));
@@ -211,11 +213,12 @@ $('share').addEventListener('click', async () => {
 });
 $('save').addEventListener('click', async () => {
   if (!P.N) return;
-  const name = fileName();
+  const name = fileName(), src = P.src;
   if (wantFull()) {
     if (fullReady()) { deliver(P.readyFull.b, name, P.readyFull.info); return; }
     msg('Bild in Originalauflösung wird erstellt …');
     const r = await makeFull();
+    if (src !== P.src) return;   // another photo was opened meanwhile
     if (r) { deliver(r.b, name, r.info); return; }
   }
   // already prepared: hand it over right inside the tap (fastest, may even skip the confirmation)
@@ -226,6 +229,7 @@ $('save').addEventListener('click', async () => {
   msg('Bild wird vorbereitet …');
   await finalPicture();
   const v = stamp(), r = await encodeScreen();
+  if (src !== P.src) return;
   if (!r) {
     msg('Export fehlgeschlagen.', true);
     return;

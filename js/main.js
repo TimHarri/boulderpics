@@ -11,6 +11,7 @@ import './crop.js';
 import './photo.js';
 import './controls.js';
 import './storage.js';
+import './queue.js';
 import './export.js';
 import './update.js';
 startEngine();
