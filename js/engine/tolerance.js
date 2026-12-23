@@ -1,7 +1,6 @@
 // BoulderPics – Toleranz pro Griff-Farbe merken und vorschlagen.
-import { $ } from './dom.js';
+import { $, cfg, post } from './dom.js';
 import { S } from './session.js';
-import { saveSettings, showVals } from './settings.js';
 // the first tap of a boulder decides its colour; the tolerance last used for that colour is suggested
 const CLS = {
   rot: 'Rot',
@@ -33,31 +32,25 @@ function holdClass(sc) {
   if (h < 290) return 'blau';
   return 'lila';
 }
-let tolMem = {};
-try {
-  tolMem = JSON.parse(localStorage.getItem('bp-tolcol') || '{}');
-} catch (e) {}
+// remembered tolerance per colour: kept by the page (localStorage), sent along in cfg.tolMem
+const tolMem = () => cfg.tolMem || (cfg.tolMem = {});
 const TOLDEF = 18;
 export function applyTolFor(sc) {
   const cls = holdClass(sc);
   S.curCls = cls;
-  window.__lastCls = cls;
+  post({ t: 'cls', cls });
   if (S.tolTouched) return '';
-  const t = tolMem[cls] != null ? tolMem[cls] : TOLDEF;
+  const m = tolMem(), t = m[cls] != null ? m[cls] : TOLDEF;
   if (+$('tol').value === t) return '';
-  $('tol').value = t;
-  showVals();
-  saveSettings();
-  return tolMem[cls] != null ? ` Toleranz ${t} (zuletzt bei ${CLS[cls]}).` : ` Toleranz ${t} (Standard).`;
+  $('tol').value = t;   // the page moves the slider and saves the setting
+  return m[cls] != null ? ` Toleranz ${t} (zuletzt bei ${CLS[cls]}).` : ` Toleranz ${t} (Standard).`;
 }
 export function rememberTol() {
   if (!S.curCls) return;
-  tolMem[S.curCls] = +$('tol').value;
-  try {
-    localStorage.setItem('bp-tolcol', JSON.stringify(tolMem));
-  } catch (e) {}
+  tolMem()[S.curCls] = +$('tol').value;
+  post({ t: 'tolMem', mem: tolMem() });
 }
 export function newBoulder() {
   S.curCls = null;
   S.tolTouched = false;
-} // ---------- colour logic ----------
+}

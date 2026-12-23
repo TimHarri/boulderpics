@@ -1,10 +1,7 @@
 // BoulderPics – Ansicht: Zoom, Verschieben, Fingergesten, Pinselkreis, Lupe.
 import { $, cv, stage } from './dom.js';
-import { S } from './session.js';
+import { P, send, hooks } from './engine.js';
 import { app } from './state.js';
-import { req } from './render.js';
-import { doWand } from './actions.js';
-import { endStroke, setBrushSeeds, strokeTo } from './brush.js';
 
 export let s = 1,
   tx = 0,
@@ -15,7 +12,7 @@ function apply() {
 let fitted = true,
   lastSz = null;
 export function fit() {
-  const { W, H, N } = S;
+  const { W, H, N } = P;
   if (!N) return;
   const r = stage.getBoundingClientRect();
   s = Math.min(r.width / W, r.height / H);
@@ -25,7 +22,7 @@ export function fit() {
   apply();
 }
 function fitS() {
-  const { W, H } = S;
+  const { W, H } = P;
   const r = stage.getBoundingClientRect();
   return Math.min(r.width / W, r.height / H);
 }
@@ -134,7 +131,7 @@ function showRing(p) {
   ring.style.display = 'block';
 }
 stage.addEventListener('pointerdown', e => {
-  if (!S.N || e.target.closest('.ov')) return;
+  if (!P.N || e.target.closest('.ov')) return;
   $('nextWrap').style.display = 'none';
   $('simWrap').style.display = 'none';
   stage.setPointerCapture(e.pointerId);
@@ -150,33 +147,18 @@ stage.addEventListener('pointerdown', e => {
       ty0: ty
     };
     if (gest.type === 'paint') {
-      app.stroke = {
-        id: S.nextId++,
-        op: {
-          idx: [],
-          prev: []
-        },
-        lx: null,
-        ly: null,
-        skip: 0,
-        t0: performance.now()
-      };
+      app.stroke = { t0: performance.now() };
       const q = toImg(p);
-      if (app.mode === 'smart') setBrushSeeds(q);
-      strokeTo(q.x, q.y);
+      send('strokeStart', { x: q.x, y: q.y, mode: app.mode, s });
       showRing(p);
       showLoupe(p, e);
     }
   } else if (ptrs.size === 2) {
     // the first finger only just touched down: that was the start of a zoom gesture, not a brush stroke
-    if (app.stroke && performance.now() - app.stroke.t0 < 350) {
-      const o = app.stroke.op;
-      for (let k = o.idx.length - 1; k >= 0; k--) S.label[o.idx[k]] = o.prev[k];
-      app.stroke = null;
-      $('ring').style.display = 'none';
-      hideLoupe();
-      req(false);
-    } else endStroke();
+    if (app.stroke) {
+      send(performance.now() - app.stroke.t0 < 350 ? 'strokeCancel' : 'strokeEnd');
+      endPaint();
+    }
     const [a, b] = [...ptrs.values()];
     gest = {
       type: 'pinch',
@@ -214,22 +196,31 @@ stage.addEventListener('pointermove', e => {
     ty = gest.ty0 + p.y - gest.sy;
     fitted = false;
     apply();
-  } else if (gest.type === 'paint') {
+  } else if (gest.type === 'paint' && app.stroke) {
     const q = toImg(p);
-    strokeTo(q.x, q.y);
+    send('strokeTo', { x: q.x, y: q.y });
     showRing(p);
     showLoupe(p, e);
   }
 });
+// brush stroke over (on the page side: ring and magnifier away)
+function endPaint() {
+  app.stroke = null;
+  $('ring').style.display = 'none';
+  hideLoupe();
+}
 function up(e) {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
   if (!gest) return;
   if (gest.type === 'tap' && e.type === 'pointerup') {
     const q = toImg(local(e));
-    doWand(Math.floor(q.x), Math.floor(q.y), false);
+    send('tap', { x: Math.floor(q.x), y: Math.floor(q.y) });
   }
-  if (gest.type === 'paint') endStroke();
+  if (gest.type === 'paint' && app.stroke) {
+    send('strokeEnd');
+    endPaint();
+  }
   if (ptrs.size === 0) gest = null;else if (gest.type === 'pinch') gest = {
     type: 'none'
   };
@@ -237,7 +228,7 @@ function up(e) {
 stage.addEventListener('pointerup', up);
 stage.addEventListener('pointercancel', up);
 stage.addEventListener('wheel', e => {
-  if (!S.N) return;
+  if (!P.N) return;
   e.preventDefault();
   const p = local(e);
   zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
@@ -251,3 +242,6 @@ function center() {
 $('zin').addEventListener('click', () => zoomAt(...center(), 1.4));
 $('zout').addEventListener('click', () => zoomAt(...center(), 1 / 1.4));
 $('zfit').addEventListener('click', fit);
+hooks.frame.push(() => {
+  if (loupeP) drawLoupe();
+});

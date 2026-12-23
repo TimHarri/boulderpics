@@ -8,7 +8,11 @@ const MODELS = 'boulderpics-models-effsam-ti-1';  // KI-Modell
 const KEEP = [VERSION, LIB, MODELS];
 
 const SHELL = ['./', 'index.html', 'version.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'sam-worker.js',
-  'js/actions.js', 'js/ai.js', 'js/brush.js', 'js/colour.js', 'js/controls.js', 'js/dom.js', 'js/export.js', 'js/filters.js', 'js/fullres.js', 'js/history.js', 'js/log.js', 'js/main.js', 'js/photo.js', 'js/render.js', 'js/segment.js', 'js/session.js', 'js/settings.js', 'js/state.js', 'js/storage.js', 'js/styles.js', 'js/tolerance.js', 'js/update.js', 'js/view.js'];
+  'js/ai.js', 'js/controls.js', 'js/dom.js', 'js/engine.js', 'js/export.js', 'js/log.js',
+  'js/main.js', 'js/photo.js', 'js/settings.js', 'js/state.js', 'js/storage.js', 'js/update.js',
+  'js/view.js', 'js/engine/actions.js', 'js/engine/ai.js', 'js/engine/brush.js', 'js/engine/colour.js', 'js/engine/dom.js',
+  'js/engine/filters.js', 'js/engine/fullres.js', 'js/engine/history.js', 'js/engine/photo.js', 'js/engine/render.js', 'js/engine/segment.js',
+  'js/engine/session.js', 'js/engine/state.js', 'js/engine/storage.js', 'js/engine/styles.js', 'js/engine/tolerance.js', 'js/engine/worker.js'];
 const LIBFILES = ['ort.webgpu.min.js', 'ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm'];
 const fileOf = url => new URL(url).pathname.split('/').pop();
 const cacheFor = url => { const f = fileOf(url); return LIBFILES.includes(f) ? LIB : f.endsWith('.onnx') ? MODELS : VERSION };

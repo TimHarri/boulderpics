@@ -1,6 +1,6 @@
 // BoulderPics – Einstellungen (Regler, Häkchen) laden, speichern, anzeigen.
 import { $ } from './dom.js';
-import { samStart, samStop } from './ai.js';
+import { hooks } from './engine.js';
 export const sliders = ['tol', 'bs', 'bg', 'fe', 'vb', 'ol'];
 const fmt = {
   tol: v => v,
@@ -32,12 +32,19 @@ export function saveSettings() {
 $('tags').addEventListener('change', saveSettings);
 $('loupeOn').addEventListener('change', saveSettings);
 $('fullres').addEventListener('change', saveSettings);
-$('aion').addEventListener('change', () => {
+// settings the engine needs
+hooks.cfg = () => {
+  const c = {};
+  for (const k of sliders) c[k] = $(k).value;
+  for (const k of ['tags', 'fullres']) c[k] = $(k).checked;
+  try { c.tolMem = JSON.parse(localStorage.getItem('bp-tolcol') || '{}'); } catch (e) { c.tolMem = {}; }
+  return c;
+};
+// the engine moved a slider (tolerance per hold colour, restored work): show and save it
+hooks.sliderSet = () => {
+  showVals();
   saveSettings();
-  if ($('aion').checked) {
-    samStart();
-  } else samStop();
-});
+};
 export function showVals() {
   for (const k of sliders) {
     const e = $(k);

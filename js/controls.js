@@ -1,13 +1,8 @@
 // BoulderPics – Knöpfe und Regler der Oberfläche.
 import { $, busy, msg, stage } from './dom.js';
-import { S } from './session.js';
 import { app } from './state.js';
 import { saveSettings, showVals, sliders } from './settings.js';
-import { clearAll, pushOp, redoRaw, undoRaw, updateButtons } from './history.js';
-import { newBoulder, rememberTol } from './tolerance.js';
-import { buildStyle } from './styles.js';
-import { render, req } from './render.js';
-import { doAll, doWand, simOffer } from './actions.js';
+import { P, send, sendCfg } from './engine.js';
 const hints = {
   wand: '<b>Aktuelles Werkzeug – Antippen:</b> Jeden Griff des Boulders einmal antippen. Nochmal tippen entfernt ihn wieder.',
   smart: '<b>Aktuelles Werkzeug – intelligenter Pinsel:</b> Über Griffränder oder fehlende Stellen malen. Er färbt nur Stellen in der Farbe der markierten Griffe – die Wand daneben bleibt grau.',
@@ -30,37 +25,21 @@ $('modes').addEventListener('click', e => {
   }[app.mode]);
 });
 $('hint').innerHTML = hints.wand;
-$('undo').addEventListener('click', () => {
-  undoRaw();
-  msg('Rückgängig gemacht.');
-  req(false);
-});
-$('redo').addEventListener('click', () => {
-  redoRaw();
-  msg('Wiederhergestellt.');
-  req(false);
-});
-$('all').addEventListener('click', doAll);
+$('undo').addEventListener('click', () => send('undo'));
+$('redo').addEventListener('click', () => send('redo'));
+$('all').addEventListener('click', () => send('all'));
 document.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();
-  if (k === 'z' && !e.shiftKey && S.undoStack.length) {
+  if (k === 'z' && !e.shiftKey && !$('undo').disabled) {
     e.preventDefault();
-    undoRaw();
-    msg('Rückgängig gemacht.');
-    req(false);
-  } else if ((k === 'y' || k === 'z' && e.shiftKey) && S.redoStack.length) {
+    send('undo');
+  } else if ((k === 'y' || k === 'z' && e.shiftKey) && !$('redo').disabled) {
     e.preventDefault();
-    redoRaw();
-    msg('Wiederhergestellt.');
-    req(false);
+    send('redo');
   }
 });
-$('clear').addEventListener('click', () => {
-  clearAll();
-  newBoulder();
-  msg('Auswahl geleert (mit „Rückgängig“ zurückholbar).');
-});
+$('clear').addEventListener('click', () => send('clear'));
 export function showNext() {
   $('simWrap').style.display = 'none';
   $('nextWrap').style.display = 'flex';
@@ -69,34 +48,14 @@ $('updX').addEventListener('click', () => {
   $('upd').hidden = true;
 });
 $('sim').addEventListener('click', () => {
-  const ids = new Set(simOffer);
   $('simWrap').style.display = 'none';
-  if (!ids.size) return;
-  const op = {
-    idx: [],
-    prev: []
-  };
-  for (let i = 0; i < S.N; i++) if (ids.has(S.label[i])) {
-    op.idx.push(i);
-    op.prev.push(S.label[i]);
-    S.label[i] = 0;
-  }
-  pushOp(op);
-  S.lastOp = null;
-  msg(`${ids.size} ähnliche Griffe entfernt (mit „Rückgängig“ zurückholbar).`);
-  req(false);
+  send('sim');
 });
 $('simX').addEventListener('click', () => {
   $('simWrap').style.display = 'none';
 });
 $('next').addEventListener('click', () => {
-  clearAll();
-  newBoulder();
-  S.lastSeed = null;
-  S.seedOf = new Map();
-  S.desc = new Map();
-  S.foundIds = new Set();
-  updateButtons();
+  send('next');
   $('nextWrap').style.display = 'none';
   $('outWrap').style.display = 'none';
   $('modes').querySelector('[data-m=wand]').click();
@@ -108,26 +67,16 @@ $('next').addEventListener('click', () => {
 });
 function origOn(v) {
   app.showOrig = v;
-  req(false);
+  send('orig', { on: v });
 }
 const STYLES = ['Normal', 'Comic', 'Synthwave'];
 $('comic').addEventListener('click', () => {
-  if (!S.N) return;
+  if (!P.N) return;
   app.style = (app.style + 1) % 3;
   $('comic').classList.toggle('on', app.style > 0);
   $('styN').textContent = app.style ? STYLES[app.style] : 'Stil';
-  const done = () => {
-    render(false);
-    msg('Stil: ' + STYLES[app.style]);
-  };
-  if (app.style === 1 && !S.cO || app.style === 2 && !S.sV) {
-    busy(true);
-    setTimeout(() => {
-      buildStyle();
-      busy(false);
-      done();
-    }, 30);
-  } else done();
+  send('style', { style: app.style });
+  msg('Stil: ' + STYLES[app.style]);
 });
 $('orig').addEventListener('pointerdown', () => origOn(true));
 $('orig').addEventListener('contextmenu', e => e.preventDefault());
@@ -138,22 +87,12 @@ $('orig').addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') origOn(true);
 });
 $('orig').addEventListener('keyup', () => origOn(false));
-let tolT = 0;
 for (const k of sliders) $(k).addEventListener('input', () => {
   showVals();
   saveSettings();
-  if (k === 'bg' || k === 'fe' || k === 'vb' || k === 'ol') req(false);
-  if (k === 'tol') {
-    S.tolTouched = true;
-    rememberTol();
-    clearTimeout(tolT);
-    tolT = setTimeout(() => {
-      if (!S.lastOp || S.undoStack.length !== S.lastOp.len) return;
-      const lo = S.lastOp;
-      undoRaw();
-      if (lo.kind === 'wand') doWand(lo.x, lo.y, true);else doAll();
-    }, 150);
-  }
+  // tolerance: the engine remembers it for this colour and redoes the last tap / "Alle"
+  if (k === 'tol') send('tol', { value: $('tol').value });else sendCfg(k === 'bg' || k === 'fe' || k === 'vb' || k === 'ol');
 });
+for (const k of ['tags', 'fullres']) $(k).addEventListener('change', () => sendCfg(false));
 // photo and selection are kept on the phone (IndexedDB), so closing the app or an update loses nothing.
 // The selection is stored as runs (start, length, id): a few KB instead of several MB.

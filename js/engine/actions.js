@@ -6,7 +6,7 @@ import { brightEnough, colourfulEnough, commitRegion, expand, grow, morph, regDe
 import { pushOp, removeId, updateButtons } from './history.js';
 import { applyTolFor } from './tolerance.js';
 import { refineWithAI, samState } from './ai.js';
-import { req } from './render.js';
+import { req, tick } from './render.js';
 
 // after tapping away a hold found by "Alle": which other finds look more like it than like the tapped holds?
 function similarFinds(id) {
@@ -44,10 +44,22 @@ function offerSimilar(ids) {
   $('sim').textContent = `Ähnliche entfernen (${ids.length})`;
   w.style.display = 'flex';
 }
-let tapQ = Promise.resolve();
+let tapQ = Promise.resolve(),
+  queued = 0;
+// no tap or "Alle" waiting or running (the picture the page shows is final)
+export function queueIdle() {
+  return queued === 0;
+}
+function enqueue(job) {
+  queued++;
+  tapQ = tapQ.then(job).catch(e => console.error(e)).finally(() => {
+    queued--;
+    tick();
+  });
+}
 export function doWand(x, y, rerun) {
   const ss = S; // the tap belongs to this photo
-  tapQ = tapQ.then(() => ss === S && doWandA(x, y, rerun, ss)).catch(e => console.error(e));
+  enqueue(() => ss === S && doWandA(x, y, rerun, ss));
 }
 async function doWandA(x, y, rerun, ss) {
   if (x < 0 || y < 0 || x >= S.W || y >= S.H) return;
@@ -128,7 +140,7 @@ async function doWandA(x, y, rerun, ss) {
 export function doAll() {
   if (!S.lastSeed) return;
   const ss = S;
-  tapQ = tapQ.then(() => ss === S && doAllA(ss)).catch(e => console.error(e));
+  enqueue(() => ss === S && doAllA(ss));
 }
 function doAllA(ss) {
   return new Promise(done => {

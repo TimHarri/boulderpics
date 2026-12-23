@@ -1,34 +1,23 @@
 // BoulderPics – Bild aus Foto, Auswahl, Stil und Einstellungen zusammensetzen; fertiges JPG im Hintergrund vorbereiten.
-import { $, ctx, cv } from './dom.js';
+import { $, post, seq } from './dom.js';
 import { S } from './session.js';
 import { app } from './state.js';
 import { blur } from './filters.js';
 import { neonColor, synLUT } from './styles.js';
-import { drawLoupe, loupeP } from './view.js';
-import { scheduleSave } from './storage.js';
+import { queueIdle } from './actions.js';
 
-// the finished JPG is prepared in the background after every change, so saving can start at once
-let encT = 0;
 export const QUAL = 0.92;
-function scheduleEncode() {
-  clearTimeout(encT);
-  const v = S.renderVer;
-  encT = setTimeout(() => {
-    if (v !== S.renderVer || app.showOrig) return;
-    cv.toBlob(b => {
-      if (b && v === S.renderVer) S.ready = {
-        v,
-        b
-      };
-    }, 'image/jpeg', QUAL);
-  }, 500);
+// hand the finished picture to the page (a copy, so drawing the next one can start at once)
+function postFrame(fast) {
+  const buf = S.out.slice().buffer;
+  post({ t: 'frame', buf, W: S.W, H: S.H, fast: !!fast, upto: seq.last, idle: queueIdle() && !app.stroke }, [buf]);
 }
 export function render(fast) {
   const { W, H, N, orig, gray, label, alpha, idata, out } = S;
   if (!N) return;
   if (app.showOrig) {
     out.set(orig);
-    ctx.putImageData(idata, 0, 0);
+    postFrame(fast);
     return;
   }
   for (let i = 0; i < N; i++) alpha[i] = label[i] ? 255 : 0;
@@ -186,13 +175,7 @@ export function render(fast) {
       ov[j + 3] = w * 255;
     }
   }
-  ctx.putImageData(idata, 0, 0);
-  if (loupeP) drawLoupe();
-  S.renderVer++;
-  if (!fast) {
-    scheduleEncode();
-    scheduleSave();
-  }
+  postFrame(fast);
 }
 // "Farben verstärken": dark holds get a little lighter (gamma on brightness), all holds more saturated;
 // the boost is limited per pixel so no channel clips and the hue stays the same
@@ -222,15 +205,20 @@ export function renderPending() {
 // draw now instead of waiting for the next frame
 export function flushRender() {
   if (rq) {
-    cancelAnimationFrame(rq);
+    clearTimeout(rq);
     rq = 0;
   }
   render(false);
 }
+// no picture on its way: tell the page how far the engine is (otherwise the next picture carries this)
+export function tick() {
+  if (!rq) post({ t: 'tick', upto: seq.last, idle: queueIdle() && !app.stroke });
+}
+// draw soon: requests that arrive together (e.g. several brush moves) are drawn once
 export function req(fast) {
   rqFast = fast;
-  if (!rq) rq = requestAnimationFrame(() => {
+  if (!rq) rq = setTimeout(() => {
     rq = 0;
     render(rqFast);
-  });
-} // ---------- KI: EfficientSAM-Ti im Web Worker ----------
+  }, 0);
+}

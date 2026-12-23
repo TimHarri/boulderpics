@@ -5,11 +5,10 @@ import { app } from './state.js';
 import { d2, seedAt } from './colour.js';
 import { pushOp } from './history.js';
 import { req } from './render.js';
-import { hideLoupe, s } from './view.js';
 
 function paintAt(x, y) {
   const { W, H, label } = S;
-  const r = Math.max(1, +$('bs').value / 2 / s),
+  const r = Math.max(1, +$('bs').value / 2 / app.s),
     r2 = r * r,
     add = app.mode !== 'erase';
   const xa = Math.max(0, Math.floor(x - r)),
@@ -59,7 +58,7 @@ export function setBrushSeeds(q) {
   app.stroke.lim = (+$('tol').value * 1.8) ** 2;
 }
 export function strokeTo(x, y) {
-  const r = Math.max(1, +$('bs').value / 2 / s);
+  const r = Math.max(1, +$('bs').value / 2 / app.s);
   if (app.stroke.lx == null) paintAt(x, y);else {
     const d = Math.hypot(x - app.stroke.lx, y - app.stroke.ly),
       n = Math.max(1, Math.ceil(d / (r / 2)));
@@ -74,7 +73,23 @@ export function endStroke() {
   if (app.stroke.seeds && !app.stroke.op.idx.length && app.stroke.skip > 50) msg('Der intelligente Pinsel malt nur in der Griff-Farbe. Zum freien Malen den normalen Pinsel nehmen.');
   if (pushOp(app.stroke.op)) S.lastOp = null;
   app.stroke = null;
-  $('ring').style.display = 'none';
-  hideLoupe();
+  req(false);
+}
+// a finger touches down with a brush tool (x, y in image coordinates)
+export function startStroke(x, y, mode, scale) {
+  if (!S.N) return;
+  if (app.stroke) endStroke();
+  app.mode = mode;
+  app.s = scale;
+  app.stroke = { id: S.nextId++, op: { idx: [], prev: [] }, lx: null, ly: null, skip: 0 };
+  if (mode === 'smart') setBrushSeeds({ x, y });
+  strokeTo(x, y);
+}
+// a second finger came down right away: that was the start of a zoom gesture, so undo the dot
+export function cancelStroke() {
+  if (!app.stroke) return;
+  const o = app.stroke.op;
+  for (let k = o.idx.length - 1; k >= 0; k--) S.label[o.idx[k]] = o.prev[k];
+  app.stroke = null;
   req(false);
 }

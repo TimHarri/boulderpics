@@ -1,11 +1,9 @@
 // BoulderPics – Speichern und Teilen.
 import { $, cv, msg } from './dom.js';
-import { S } from './session.js';
 import { app } from './state.js';
-import { QUAL, flushRender, render, renderPending } from './render.js';
 import { showNext } from './controls.js';
-import { fullResBlob, fullSize } from './fullres.js';
 import { busy } from './dom.js';
+import { P, call, send, upToDate, hooks } from './engine.js';
 import { log } from './log.js';
 
 let dl = null;
@@ -17,7 +15,7 @@ let dl = null;
   }
 })();
 async function deliver(b, name, info) {
-  log('Info', `Gespeichert: ${info || S.W + ' × ' + S.H}, ${Math.round(b.size / 1024)} KB`);
+  log('Info', `Gespeichert: ${info || P.W + ' × ' + P.H}, ${Math.round(b.size / 1024)} KB`);
   if (!dl && window.top === window) {
     const a = document.createElement('a'),
       u = URL.createObjectURL(b);
@@ -94,16 +92,65 @@ async function shareBlob(b) {
   }
 }
 // "In Originalauflösung speichern": prepared on demand (takes a few seconds), then kept until the picture changes
+export const QUAL = 0.92;
+// the finished JPG is prepared in the background after every change, so saving can start at once
+let encT = 0;
+export function scheduleEncode() {
+  clearTimeout(encT);
+  const v = P.frameVer;
+  encT = setTimeout(() => {
+    if (v !== P.frameVer || app.showOrig || !upToDate()) return;
+    cv.toBlob(b => {
+      if (b && v === P.frameVer) P.ready = { v, b };
+    }, 'image/jpeg', QUAL);
+  }, 500);
+}
+hooks.frame.push(fast => {
+  if (!fast) scheduleEncode();
+});
+const readyNow = () => P.ready && P.ready.v === P.frameVer && upToDate() && !app.showOrig;
+// make sure the picture on screen is final (the engine draws everything still pending first)
+async function finalPicture() {
+  if (app.showOrig) {
+    app.showOrig = false;
+    send('orig', { on: false });
+  }
+  await call('flush');
+}
+
+// "In Originalauflösung speichern": size of the saved picture (null: no gain, or Comic/Synthwave)
+const MAXFULL = 4096;
+function fullSize() {
+  if (!P.src || app.style !== 0) return null;
+  const sc = Math.min(1, MAXFULL / Math.max(P.srcW, P.srcH));
+  const w = Math.round(P.srcW * sc), h = Math.round(P.srcH * sc);
+  return w > P.W * 1.05 ? { w, h } : null;
+}
+function decode(blob) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(u); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Foto konnte nicht neu gelesen werden')); };
+    img.src = u;
+  });
+}
+// prepared on demand (takes a few seconds), then kept until the picture changes
 const wantFull = () => $('fullres').checked && !app.showOrig && !!fullSize();
-const fullReady = () => S.readyFull && S.readyFull.v === S.renderVer && !renderPending();
+const fullReady = () => P.readyFull && P.readyFull.v === P.frameVer && upToDate();
 async function makeFull() {
-  const ss = S, v = S.renderVer;
+  const src = P.src, size = fullSize();
   busy(true);
   try {
-    const t0 = performance.now(), r = await fullResBlob();
-    if (r) log('Info', `Originalauflösung ${r.w}×${r.h} erstellt in ${Math.round(performance.now() - t0)} ms`);
-    if (r && ss === S) S.readyFull = { v, b: r.blob, info: r.w + ' × ' + r.h };
-    return r && ss === S ? S.readyFull : null;
+    const t0 = performance.now();
+    await call('flush');
+    const v = P.frameVer;
+    // the page reads the original (turned upright like on screen), the engine puts the picture together
+    const bitmap = await createImageBitmap(await decode(src));
+    const r = await call('fullres', { bitmap, w: size.w, h: size.h }, [bitmap]);
+    if (!r || !r.blob || src !== P.src) return null;
+    log('Info', `Originalauflösung ${size.w}×${size.h} erstellt in ${Math.round(performance.now() - t0)} ms`);
+    P.readyFull = { v, b: r.blob, info: size.w + ' × ' + size.h };
+    return P.readyFull;
   } catch (e) {
     console.error(e);
     msg('Originalauflösung ging nicht – es wird normal gespeichert.', true);
@@ -113,56 +160,46 @@ async function makeFull() {
   }
 }
 $('share').addEventListener('click', async () => {
-  if (!S.N) return;
+  if (!P.N) return;
   if (wantFull()) {
-    if (fullReady()) { shareBlob(S.readyFull.b); return; }   // must start inside the tap
+    if (fullReady()) { shareBlob(P.readyFull.b); return; }   // must start inside the tap
     msg('Bild in Originalauflösung wird vorbereitet …');
     if (await makeFull()) { msg('Fertig – jetzt nochmal auf Teilen tippen.'); return; }
   }
-  if (S.ready && S.ready.v === S.renderVer && !app.showOrig && !renderPending()) {
-    shareBlob(S.ready.b);
+  if (readyNow()) {
+    shareBlob(P.ready.b);
     return;
   } // must start inside the tap
-  if (app.showOrig) {
-    app.showOrig = false;
-    render(false);
-  } else if (renderPending()) flushRender();
   msg('Bild wird vorbereitet – gleich nochmal auf Teilen tippen.');
+  await finalPicture();
+  const v = P.frameVer;
   cv.toBlob(b => {
-    if (b) S.ready = {
-      v: S.renderVer,
-      b
-    };
+    if (b) P.ready = { v, b };
   }, 'image/jpeg', QUAL);
 });
 $('save').addEventListener('click', async () => {
-  if (!S.N) return;
+  if (!P.N) return;
   const name = fileName();
   if (wantFull()) {
-    if (fullReady()) { deliver(S.readyFull.b, name, S.readyFull.info); return; }
+    if (fullReady()) { deliver(P.readyFull.b, name, P.readyFull.info); return; }
     msg('Bild in Originalauflösung wird erstellt …');
     const r = await makeFull();
     if (r) { deliver(r.b, name, r.info); return; }
   }
   // already prepared: hand it over right inside the tap (fastest, may even skip the confirmation)
-  if (S.ready && S.ready.v === S.renderVer && !app.showOrig && !renderPending()) {
-    deliver(S.ready.b, name);
+  if (readyNow()) {
+    deliver(P.ready.b, name);
     return;
   }
-  if (app.showOrig) {
-    app.showOrig = false;
-    render(false);
-  } else if (renderPending()) flushRender();
   msg('Bild wird vorbereitet …');
+  await finalPicture();
+  const v = P.frameVer;
   cv.toBlob(b => {
     if (!b) {
       msg('Export fehlgeschlagen.', true);
       return;
     }
-    S.ready = {
-      v: S.renderVer,
-      b
-    };
+    P.ready = { v, b };
     deliver(b, name);
   }, 'image/jpeg', QUAL);
 });

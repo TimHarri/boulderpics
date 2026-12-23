@@ -1,6 +1,6 @@
 // BoulderPics – Offline-Speicher (Service Worker) und Hinweis „Neue Version verfügbar“.
 import { $ } from './dom.js';
-import { S } from './session.js';
+import { P } from './engine.js';
 import { saveNow } from './storage.js';
 import { log } from './log.js';
 
@@ -11,13 +11,13 @@ if ('serviceWorker' in navigator) window.addEventListener('load', async () => {
     let want = false;
     const offer = w => {
       if (!w || !navigator.serviceWorker.controller) return;
-      $('updTxt').textContent = S.N ? 'Neue Version verfügbar – deine Bearbeitung bleibt erhalten.' : 'Neue Version von BoulderPics verfügbar.';
+      $('updTxt').textContent = P.N ? 'Neue Version verfügbar – deine Bearbeitung bleibt erhalten.' : 'Neue Version von BoulderPics verfügbar.';
       $('upd').hidden = false;
       $('updGo').onclick = async () => {
         want = true;
         log('Info', 'Update auf neue Version gestartet');
         $('updGo').disabled = true;
-        if (S.N) {
+        if (P.N) {
           try {
             sessionStorage.setItem('bp-resume', '1');
           } catch (e) {}

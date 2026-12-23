@@ -29,44 +29,64 @@ Die Seite im Handy-Browser (Chrome) öffnen und im Menü „App installieren“ 
 „Installieren und Verknüpfung erstellen“ wählen.
 
 ## Aufbau
-Reines HTML/JavaScript ohne Build-Schritt. `index.html` enthält nur Oberfläche und Gestaltung,
-das Programm liegt als ES-Module in `js/` (Einstieg: `js/main.js`).
+Reines HTML/JavaScript ohne Build-Schritt. `index.html` enthält nur Oberfläche und Gestaltung.
 
-**Sitzung:** Alle Daten des gerade bearbeiteten Fotos (Pixel, Farbwerte, Auswahl, Verlauf, Zwischenspeicher der Stile)
-liegen in einem Objekt `S` (`js/session.js`). Ein neues Foto bekommt eine neue Sitzung, die alte wird komplett verworfen.
-Abläufe, die auf etwas warten (KI-Umriss, „Alle“), merken sich ihre Sitzung und brechen ab, wenn inzwischen ein anderes Foto geladen wurde.
-Zustand, der nicht an ein Foto gebunden ist (Werkzeug, Stil, Original-Ansicht, laufender Pinselstrich), liegt in `app` (`js/state.js`).
+**Zwei Teile, zwei Threads:**
+- **Seite** (`js/`, Einstieg `js/main.js`): Oberfläche, Gesten, Lupe, Speichern/Teilen, automatisches Sichern, KI-Steuerung.
+  Sie zeigt die Bilder an, die der Rechenkern schickt, und bleibt dadurch auch während langer Berechnungen bedienbar.
+- **Rechenkern** (`js/engine/`, Einstieg `js/engine/worker.js`): läuft als eigener Hintergrundprozess (Web Worker) und
+  erledigt die gesamte Bildberechnung: Farbwerte, Griff-Erkennung, Verlauf, Pinsel, Stile, Zusammensetzen des Bildes,
+  Originalauflösung.
 
-| Modul | Aufgabe |
+Die Seite schickt Aufträge (`send`/`call` in `js/engine.js`), der Rechenkern antwortet mit Bildern, Meldungen und
+Knopf-Zuständen. Damit die Rechenkern-Module wie gewohnt `$('tol').value` lesen oder Knöpfe sperren können,
+gibt es im Rechenkern eine Ersatz-Oberfläche (`js/engine/dom.js`): Lesen liefert die mitgeschickten Einstellungen,
+Ändern wird als Nachricht an die Seite weitergereicht. Jedes Bild trägt die Nummer des letzten erledigten Auftrags;
+so weiß die Seite, ob das angezeigte Bild aktuell ist (wichtig für Speichern und Teilen).
+
+**Sitzung:** Im Rechenkern liegen alle Daten des gerade bearbeiteten Fotos in einem Objekt `S` (`js/engine/session.js`).
+Ein neues Foto bekommt eine neue Sitzung. Abläufe, die auf etwas warten (KI-Umriss, „Alle“), merken sich ihre Sitzung
+und brechen ab, wenn inzwischen ein anderes Foto geladen wurde.
+
+| Seite (`js/`) | Aufgabe |
 |---|---|
-| `log.js` | Fehlerprotokoll (Fehler, Warnungen, wichtige Ereignisse; unter „Weitere Einstellungen“ teilbar) |
-| `dom.js` | Zugriff auf Seitenelemente, Meldungen, Ladeanzeige |
-| `session.js`, `state.js` | Sitzung pro Foto, gemeinsamer Zustand |
-| `settings.js` | Regler und Häkchen laden, speichern, anzeigen |
-| `photo.js` | Foto laden, Farbwerte und Weißabgleich berechnen, neue Sitzung |
-| `colour.js` | Farbmodell und Farbabstand |
-| `segment.js` | Griff-Erkennung (Flächenwachstum, Glätten, Farbzettel, Prüfungen gegen Wand/Volumen) |
-| `ai.js` | KI-Umrisserkennung im Web Worker und Abgleich mit der Griff-Farbe |
-| `actions.js` | Antippen, „Alle“, „Ähnliche entfernen“ |
-| `history.js` | Rückgängig / Wiederherstellen, Auswahl leeren |
-| `tolerance.js` | Toleranz pro Griff-Farbe |
-| `brush.js` | Pinsel, intelligenter Pinsel, Radierer |
-| `filters.js` | Weichzeichner |
-| `styles.js` | Bildstile Comic und Synthwave |
-| `render.js` | Bild zusammensetzen, JPG im Hintergrund vorbereiten |
+| `log.js` | Fehlerprotokoll (auch für Fehler aus dem Rechenkern) |
+| `dom.js`, `state.js` | Seitenelemente, Meldungen; Zustand der Oberfläche (Werkzeug, Stil, Original-Ansicht) |
+| `settings.js` | Regler und Häkchen laden, speichern, anzeigen, an den Rechenkern geben |
+| `engine.js` | Verbindung zum Rechenkern: Aufträge, Antworten, Bilder anzeigen |
+| `photo.js` | Foto öffnen, in Arbeitsauflösung zeichnen, an den Rechenkern geben |
+| `ai.js` | KI-Modell (EfficientSAM-Ti in `sam-worker.js`) laden, Foto analysieren, Umrisse liefern |
 | `view.js` | Zoom, Gesten, Pinselkreis, Lupe |
 | `controls.js` | Knöpfe und Regler |
 | `storage.js` | Automatisch sichern / Fortsetzen (IndexedDB) |
-| `export.js` | Speichern und Teilen |
-| `fullres.js` | Speichern in Originalauflösung (Auswahl wird weich auf das Originalfoto übertragen) |
+| `export.js` | Speichern, Teilen, Originalauflösung anstoßen |
 | `update.js` | Service Worker und Update-Hinweis |
+
+| Rechenkern (`js/engine/`) | Aufgabe |
+|---|---|
+| `worker.js` | Einstieg: Aufträge der Seite annehmen |
+| `dom.js`, `state.js` | Ersatz-Oberfläche (Einstellungen lesen, Änderungen melden); Zustand (Stil, Pinselstrich) |
+| `session.js` | Sitzung pro Foto |
+| `photo.js` | Farbwerte und Weißabgleich berechnen, neue Sitzung |
+| `colour.js` | Farbmodell und Farbabstand |
+| `segment.js` | Griff-Erkennung (Flächenwachstum, Glätten, Farbzettel, Prüfungen gegen Wand/Volumen) |
+| `ai.js` | KI-Umrisse anfragen und mit der Griff-Farbe abgleichen |
+| `actions.js` | Antippen, „Alle“, „Ähnliche entfernen“ (nacheinander abgearbeitet) |
+| `history.js` | Rückgängig / Wiederherstellen, Auswahl leeren |
+| `tolerance.js` | Toleranz pro Griff-Farbe |
+| `brush.js` | Pinsel, intelligenter Pinsel, Radierer |
+| `filters.js`, `styles.js` | Weichzeichner; Bildstile Comic und Synthwave |
+| `render.js` | Bild zusammensetzen und an die Seite schicken |
+| `fullres.js` | Bild in Originalauflösung |
+| `storage.js` | Stand für „automatisch sichern“ liefern und wiederherstellen |
 
 ## Dateien
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Oberfläche und Gestaltung |
 | `version.js` | Versionsnummer (einzige Stelle) |
-| `js/*.js` | das Programm (siehe oben) |
+| `js/*.js` | Seite (siehe oben) |
+| `js/engine/*.js` | Rechenkern (siehe oben) |
 | `sam-worker.js` | KI-Umrisserkennung im Hintergrund (WebGPU mit Selbsttest, sonst CPU) |
 | `sw.js` | Service Worker: Offline-Speicher und Updates |
 | `manifest.webmanifest`, `icon-*.png` | App-Installation und Symbol |
@@ -75,7 +95,7 @@ Zustand, der nicht an ein Foto gebunden ist (Werkzeug, Stil, Original-Ansicht, l
 
 ## Update
 Neue Dateien hochladen und in `version.js` die Versionsnummer hochzählen (die einzige Stelle; Seite und Service Worker lesen sie dort).
-Kommt ein neues Modul in `js/` dazu, muss es auch in die Liste `SHELL` in `sw.js`, sonst fehlt es offline.
+Kommt ein neues Modul in `js/` oder `js/engine/` dazu, muss es auch in die Liste `SHELL` in `sw.js`, sonst fehlt es offline.
 Installierte Apps zeigen dann „Neue Version verfügbar“. Eine laufende Bearbeitung bleibt beim Neuladen erhalten.
 KI-Modell und KI-Bibliothek liegen in eigenen Speichern und werden bei Updates nicht neu geladen
 (nur wenn `LIB` bzw. `MODELS` in `sw.js` umbenannt wird).
