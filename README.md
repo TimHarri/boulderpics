@@ -27,10 +27,42 @@ Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlas
 Die Seite im Handy-Browser (Chrome) öffnen und im Menü „App installieren“ bzw.
 „Installieren und Verknüpfung erstellen“ wählen.
 
+## Aufbau
+Reines HTML/JavaScript ohne Build-Schritt. `index.html` enthält nur Oberfläche und Gestaltung,
+das Programm liegt als ES-Module in `js/` (Einstieg: `js/main.js`).
+
+**Sitzung:** Alle Daten des gerade bearbeiteten Fotos (Pixel, Farbwerte, Auswahl, Verlauf, Zwischenspeicher der Stile)
+liegen in einem Objekt `S` (`js/session.js`). Ein neues Foto bekommt eine neue Sitzung, die alte wird komplett verworfen.
+Abläufe, die auf etwas warten (KI-Umriss, „Alle“), merken sich ihre Sitzung und brechen ab, wenn inzwischen ein anderes Foto geladen wurde.
+Zustand, der nicht an ein Foto gebunden ist (Werkzeug, Stil, Original-Ansicht, laufender Pinselstrich), liegt in `app` (`js/state.js`).
+
+| Modul | Aufgabe |
+|---|---|
+| `dom.js` | Zugriff auf Seitenelemente, Meldungen, Ladeanzeige |
+| `session.js`, `state.js` | Sitzung pro Foto, gemeinsamer Zustand |
+| `settings.js` | Regler und Häkchen laden, speichern, anzeigen |
+| `photo.js` | Foto laden, Farbwerte und Weißabgleich berechnen, neue Sitzung |
+| `colour.js` | Farbmodell und Farbabstand |
+| `segment.js` | Griff-Erkennung (Flächenwachstum, Glätten, Farbzettel, Prüfungen gegen Wand/Volumen) |
+| `ai.js` | KI-Umrisserkennung im Web Worker und Abgleich mit der Griff-Farbe |
+| `actions.js` | Antippen, „Alle“, „Ähnliche entfernen“ |
+| `history.js` | Rückgängig / Wiederherstellen, Auswahl leeren |
+| `tolerance.js` | Toleranz pro Griff-Farbe |
+| `brush.js` | Pinsel, intelligenter Pinsel, Radierer |
+| `filters.js` | Weichzeichner |
+| `styles.js` | Bildstile Comic und Synthwave |
+| `render.js` | Bild zusammensetzen, JPG im Hintergrund vorbereiten |
+| `view.js` | Zoom, Gesten, Pinselkreis, Lupe |
+| `controls.js` | Knöpfe und Regler |
+| `storage.js` | Automatisch sichern / Fortsetzen (IndexedDB) |
+| `export.js` | Speichern und Teilen |
+| `update.js` | Service Worker und Update-Hinweis |
+
 ## Dateien
 | Datei | Inhalt |
 |---|---|
-| `index.html` | die komplette App (Oberfläche und Bildverarbeitung) |
+| `index.html` | Oberfläche und Gestaltung |
+| `js/*.js` | das Programm (siehe oben) |
 | `sam-worker.js` | KI-Umrisserkennung im Hintergrund (WebGPU mit Selbsttest, sonst CPU) |
 | `sw.js` | Service Worker: Offline-Speicher und Updates |
 | `manifest.webmanifest`, `icon-*.png` | App-Installation und Symbol |
@@ -40,6 +72,7 @@ Die Seite im Handy-Browser (Chrome) öffnen und im Menü „App installieren“ 
 ## Update
 Neue Dateien hochladen und in `sw.js` die Zeile `const VERSION = 'boulderpics-v…'` hochzählen,
 dazu die Zeile „Version …“ am Ende der Kurzanleitung in `index.html` (zeigt, welche Version auf dem Handy läuft).
+Kommt ein neues Modul in `js/` dazu, muss es auch in die Liste `SHELL` in `sw.js`, sonst fehlt es offline.
 Installierte Apps zeigen dann „Neue Version verfügbar“. Eine laufende Bearbeitung bleibt beim Neuladen erhalten.
 KI-Modell und KI-Bibliothek liegen in eigenen Speichern und werden bei Updates nicht neu geladen
 (nur wenn `LIB` bzw. `MODELS` in `sw.js` umbenannt wird).

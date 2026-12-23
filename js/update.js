@@ -1,0 +1,41 @@
+// BoulderPics – Offline-Speicher (Service Worker) und Hinweis „Neue Version verfügbar“.
+import { $ } from './dom.js';
+import { S } from './session.js';
+import { saveNow } from './storage.js';
+
+// app updates: a new version is fetched in the background and offered here; reload only when the user taps
+if ('serviceWorker' in navigator) window.addEventListener('load', async () => {
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    let want = false;
+    const offer = w => {
+      if (!w || !navigator.serviceWorker.controller) return;
+      $('updTxt').textContent = S.N ? 'Neue Version verfügbar – deine Bearbeitung bleibt erhalten.' : 'Neue Version von BoulderPics verfügbar.';
+      $('upd').hidden = false;
+      $('updGo').onclick = async () => {
+        want = true;
+        $('updGo').disabled = true;
+        if (S.N) {
+          try {
+            sessionStorage.setItem('bp-resume', '1');
+          } catch (e) {}
+          await saveNow();
+        }
+        w.postMessage('skip');
+      };
+    };
+    if (reg.waiting) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      if (w) w.addEventListener('statechange', () => {
+        if (w.state === 'installed') offer(w);
+      });
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (want) location.reload();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
+  } catch (e) {}
+});
