@@ -48,7 +48,12 @@ export function newSession() {
     curCls: null,
     tolTouched: false,
     renderVer: 0,
-    ready: null
+    ready: null,
+    readyFull: null,
+    olOv: null,
+    src: null,
+    srcW: 0,
+    srcH: 0
   };
 }
 export let S = newSession();

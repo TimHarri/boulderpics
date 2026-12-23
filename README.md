@@ -1,7 +1,8 @@
 # BoulderPics
 
 Boulder-Fotos für TopLogger: Das Foto wird schwarzweiß, nur die Griffe des gewählten Boulders bleiben farbig.
-Gleichfarbige Griffe anderer Boulder werden ebenfalls grau. Ergebnis: JPG mit bis zu 2000 Pixeln an der langen Seite.
+Gleichfarbige Griffe anderer Boulder werden ebenfalls grau. Ergebnis: JPG mit bis zu 2000 Pixeln an der langen Seite,
+wahlweise in Originalauflösung (bis 4096 Pixel).
 
 Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlassen das Gerät nicht.
 
@@ -18,7 +19,7 @@ Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlas
 - **Farbzettel** (Schwierigkeitsgrad) am Griff bleiben auf Wunsch farbig.
 - **Bildstile:** Normal, Comic, Synthwave.
 - **Einstellungen:** Farben verstärken, Umrisslinie in Griff-Farbe (dezent/mittel/kräftig), Helligkeit des Hintergrunds, weiche Kanten.
-- **Speichern oder Teilen** (Android-Teilen-Menü), danach „Nächster Boulder auf diesem Foto“.
+- **Speichern oder Teilen** (Android-Teilen-Menü), wahlweise in Originalauflösung, danach „Nächster Boulder auf diesem Foto“.
 - **Automatisch gesichert:** Foto und Auswahl liegen laufend auf dem Gerät. Nach dem Schließen der App kann man
   mit „Letzte Bearbeitung fortsetzen“ weitermachen.
 - **Offline nutzbar** nach dem ersten Laden, mit Hinweis „Neue Version verfügbar“ bei Updates.
@@ -56,6 +57,7 @@ Zustand, der nicht an ein Foto gebunden ist (Werkzeug, Stil, Original-Ansicht, l
 | `controls.js` | Knöpfe und Regler |
 | `storage.js` | Automatisch sichern / Fortsetzen (IndexedDB) |
 | `export.js` | Speichern und Teilen |
+| `fullres.js` | Speichern in Originalauflösung (Auswahl wird weich auf das Originalfoto übertragen) |
 | `update.js` | Service Worker und Update-Hinweis |
 
 ## Dateien

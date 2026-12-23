@@ -16,6 +16,7 @@ try {
   if (st.tags != null) $('tags').checked = st.tags;
   if (st.aion != null) $('aion').checked = st.aion;
   if (st.loupe != null) $('loupeOn').checked = st.loupe;
+  if (st.full != null) $('fullres').checked = st.full;
 } catch (e) {}
 export function saveSettings() {
   try {
@@ -24,11 +25,13 @@ export function saveSettings() {
     o.tags = $('tags').checked;
     o.aion = $('aion').checked;
     o.loupe = $('loupeOn').checked;
+    o.full = $('fullres').checked;
     localStorage.setItem('bf-settings2', JSON.stringify(o));
   } catch (e) {}
 }
 $('tags').addEventListener('change', saveSettings);
 $('loupeOn').addEventListener('change', saveSettings);
+$('fullres').addEventListener('change', saveSettings);
 $('aion').addEventListener('change', () => {
   saveSettings();
   if ($('aion').checked) {

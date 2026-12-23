@@ -1,13 +1,13 @@
 // BoulderPics – Service Worker: macht die App offline nutzbar und meldet neue Versionen.
 // Bei einer neuen Version der App nur VERSION hochzählen.
-const VERSION = 'boulderpics-v16';
+const VERSION = 'boulderpics-v17';
 // Große Dateien liegen in eigenen Speichern und bleiben bei Updates erhalten:
 const LIB = 'boulderpics-lib-ort1.22.0';          // KI-Bibliothek – Name ändern, wenn die Bibliothek ausgetauscht wird
 const MODELS = 'boulderpics-models-effsam-ti-1';  // KI-Modell
 const KEEP = [VERSION, LIB, MODELS];
 
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'sam-worker.js',
-  'js/actions.js', 'js/ai.js', 'js/brush.js', 'js/colour.js', 'js/controls.js', 'js/dom.js', 'js/export.js', 'js/filters.js', 'js/history.js', 'js/main.js', 'js/photo.js', 'js/render.js', 'js/segment.js', 'js/session.js', 'js/settings.js', 'js/state.js', 'js/storage.js', 'js/styles.js', 'js/tolerance.js', 'js/update.js', 'js/view.js'];
+  'js/actions.js', 'js/ai.js', 'js/brush.js', 'js/colour.js', 'js/controls.js', 'js/dom.js', 'js/export.js', 'js/filters.js', 'js/fullres.js', 'js/history.js', 'js/main.js', 'js/photo.js', 'js/render.js', 'js/segment.js', 'js/session.js', 'js/settings.js', 'js/state.js', 'js/storage.js', 'js/styles.js', 'js/tolerance.js', 'js/update.js', 'js/view.js'];
 const LIBFILES = ['ort.webgpu.min.js', 'ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm'];
 const fileOf = url => new URL(url).pathname.split('/').pop();
 const cacheFor = url => { const f = fileOf(url); return LIBFILES.includes(f) ? LIB : f.endsWith('.onnx') ? MODELS : VERSION };

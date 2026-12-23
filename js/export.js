@@ -4,6 +4,8 @@ import { S } from './session.js';
 import { app } from './state.js';
 import { QUAL, flushRender, render, renderPending } from './render.js';
 import { showNext } from './controls.js';
+import { fullResBlob, fullSize } from './fullres.js';
+import { busy } from './dom.js';
 
 let dl = null;
 (async () => {
@@ -13,7 +15,7 @@ let dl = null;
     dl = null;
   }
 })();
-async function deliver(b, name) {
+async function deliver(b, name, info) {
   if (!dl && window.top === window) {
     const a = document.createElement('a'),
       u = URL.createObjectURL(b);
@@ -23,7 +25,7 @@ async function deliver(b, name) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
-    msg('Gespeichert: ' + name);
+    msg('Gespeichert' + (info ? ' (' + info + ')' : '') + ': ' + name);
     showNext();
     return;
   }
@@ -87,8 +89,31 @@ async function shareBlob(b) {
     msg('Teilen ging nicht – bitte nochmal tippen oder „Speichern“ nutzen.', true);
   }
 }
-$('share').addEventListener('click', () => {
+// "In Originalauflösung speichern": prepared on demand (takes a few seconds), then kept until the picture changes
+const wantFull = () => $('fullres').checked && !app.showOrig && !!fullSize();
+const fullReady = () => S.readyFull && S.readyFull.v === S.renderVer && !renderPending();
+async function makeFull() {
+  const ss = S, v = S.renderVer;
+  busy(true);
+  try {
+    const r = await fullResBlob();
+    if (r && ss === S) S.readyFull = { v, b: r.blob, info: r.w + ' × ' + r.h };
+    return r && ss === S ? S.readyFull : null;
+  } catch (e) {
+    console.error(e);
+    msg('Originalauflösung ging nicht – es wird normal gespeichert.', true);
+    return null;
+  } finally {
+    busy(false);
+  }
+}
+$('share').addEventListener('click', async () => {
   if (!S.N) return;
+  if (wantFull()) {
+    if (fullReady()) { shareBlob(S.readyFull.b); return; }   // must start inside the tap
+    msg('Bild in Originalauflösung wird vorbereitet …');
+    if (await makeFull()) { msg('Fertig – jetzt nochmal auf Teilen tippen.'); return; }
+  }
   if (S.ready && S.ready.v === S.renderVer && !app.showOrig && !renderPending()) {
     shareBlob(S.ready.b);
     return;
@@ -105,9 +130,15 @@ $('share').addEventListener('click', () => {
     };
   }, 'image/jpeg', QUAL);
 });
-$('save').addEventListener('click', () => {
+$('save').addEventListener('click', async () => {
   if (!S.N) return;
   const name = fileName();
+  if (wantFull()) {
+    if (fullReady()) { deliver(S.readyFull.b, name, S.readyFull.info); return; }
+    msg('Bild in Originalauflösung wird erstellt …');
+    const r = await makeFull();
+    if (r) { deliver(r.b, name, r.info); return; }
+  }
   // already prepared: hand it over right inside the tap (fastest, may even skip the confirmation)
   if (S.ready && S.ready.v === S.renderVer && !app.showOrig && !renderPending()) {
     deliver(S.ready.b, name);

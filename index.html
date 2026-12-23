@@ -169,6 +169,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <label class="sl"><span>Weiche Kanten <output id="feV"></output></span><input type="range" id="fe" min="0" max="4" value="1"></label>
       <label class="chk"><input type="checkbox" id="tags" checked> Farbzettel (Schwierigkeitsgrad) am Griff farbig lassen</label>
       <label class="chk"><input type="checkbox" id="loupeOn" checked> Lupe beim Malen und Radieren</label>
+      <label class="chk"><input type="checkbox" id="fullres"> In Originalauflösung speichern (bis 4096 px, dauert einige Sekunden)</label>
       <label class="chk"><input type="checkbox" id="aion" checked> KI-Umrisserkennung (lädt einmalig ca. 63 MB)</label>
       <div class="row"><button id="clear" disabled>Auswahl leeren</button></div>
     </div>
@@ -188,11 +189,12 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <p class="hint"><b>Bildstil</b> (Knopf „Stil“ mit Farbpalette oben rechts): jedes Tippen wechselt Normal → <b>Comic</b> (flächige Farben, schwarze Linien, dicker Umriss um die Griffe) → <b>Synthwave</b> (dunkle Neon-Wand in Lila/Blau, Griffe in echter Farbe mit Neon-Leuchten) → zurück zu Normal.</p>
       <p class="hint"><b>Umrisslinie</b> (unter „Weitere Einstellungen“): zieht eine feine Linie in der jeweiligen Griff-Farbe um die markierten Griffe – dezent, mittel oder kräftig. Gilt für den normalen Stil; Comic und Synthwave haben eigene Umrisse.</p>
       <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
+      <p class="hint"><b>Originalauflösung:</b> Normalerweise wird mit bis zu 2000 px an der langen Seite gespeichert. Mit dem Häkchen „In Originalauflösung speichern“ (unter „Weitere Einstellungen“) überträgt die App die Auswahl beim Speichern bzw. Teilen auf das Originalfoto, bis 4096 px. Das dauert einige Sekunden; beim Teilen danach nochmal auf Teilen tippen. Gilt für den normalen Stil, Comic und Synthwave werden in Arbeitsauflösung gespeichert.</p>
       <p class="hint"><b>Lupe:</b> Beim Malen und Radieren mit dem Finger zeigt eine Lupe über dem Finger vergrößert, was darunter passiert. Abschaltbar unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
       <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
       <p class="hint"><b>Updates:</b> Gibt es eine neue Version, erscheint oben „Neue Version verfügbar“. Mit „Neu laden“ wird sie übernommen.</p>
-      <p class="hint" id="verLine">Version 16</p>
+      <p class="hint" id="verLine">Version 17</p>
       <p class="hint"><b>Farbzettel</b> (Schwierigkeitsgrad) direkt am Griff bleiben automatisch farbig.</p>
       <p class="hint"><b>Bedienung:</b> Zwei Finger zum Zoomen und Verschieben, Symbol unten rechts zeigt wieder das ganze Bild. <b>Auge</b> gedrückt halten zeigt das Original. Rückgängig mit dem Pfeil oben links, Wiederherstellen mit dem Pfeil daneben (am Computer auch Strg+Z bzw. Strg+Y).</p>
     </div>

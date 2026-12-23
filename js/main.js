@@ -17,5 +17,6 @@ import './brush.js';
 import './view.js';
 import './controls.js';
 import './storage.js';
+import './fullres.js';
 import './export.js';
 import './update.js';

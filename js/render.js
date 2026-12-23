@@ -79,15 +79,7 @@ export function render(fast) {
   if (fe) blur(alpha, fe);
   const k = +$('bg').value / 100,
     vb = app.style === 2 && S.sV ? Math.max(0.5, +$('vb').value / 100) : +$('vb').value / 100;
-  // "Farben verstärken": dark holds get a little lighter (gamma on brightness), all holds more saturated;
-  // the boost is limited per pixel so no channel clips and the hue stays the same
-  let lut = null;
-  const sat = 1 + 0.9 * vb;
-  if (vb) {
-    lut = new Float32Array(256);
-    const gm = 1 - 0.3 * vb;
-    for (let v = 0; v < 256; v++) lut[v] = 255 * Math.pow(v / 255, gm);
-  }
+  const { lut, sat } = boostLut(vb), o3 = [0, 0, 0];
   const {
       ringA,
       ringB,
@@ -149,21 +141,10 @@ export function render(fast) {
     gg = src[j + 1];
     b = src[j + 2];
     if (lut) {
-      const y = 0.299 * r + 0.587 * gg + 0.114 * b;
-      if (y > 0.5) {
-        const y2 = lut[y | 0] + (lut[Math.min(255, (y | 0) + 1)] - lut[y | 0]) * (y - (y | 0)),
-          m = y2 / y;
-        let f = sat;
-        const dr = r * m - y2,
-          dg = gg * m - y2,
-          db = b * m - y2;
-        if (dr > 0.01) f = Math.min(f, (255 - y2) / dr);else if (dr < -0.01) f = Math.min(f, y2 / -dr);
-        if (dg > 0.01) f = Math.min(f, (255 - y2) / dg);else if (dg < -0.01) f = Math.min(f, y2 / -dg);
-        if (db > 0.01) f = Math.min(f, (255 - y2) / db);else if (db < -0.01) f = Math.min(f, y2 / -db);
-        r = y2 + dr * f;
-        gg = y2 + dg * f;
-        b = y2 + db * f;
-      }
+      boostRGB(r, gg, b, lut, sat, o3);
+      r = o3[0];
+      gg = o3[1];
+      b = o3[2];
     }
     if (a === 255) {
       out[j] = r;
@@ -181,6 +162,9 @@ export function render(fast) {
   if (olr) {
     // line just outside the hold; colour = average of the hold pixels next to it, a bit brighter and more saturated
     const op = [0, 0.7, 0.82, 0.95][olv];
+    // the line is also kept as its own layer (colour + strength) for saving in original resolution
+    if (!S.olOv || S.olOv.length !== N * 4) S.olOv = new Uint8ClampedArray(N * 4);else S.olOv.fill(0);
+    const ov = S.olOv;
     for (let i = 0, j = 0; i < N; i++, j += 4) {
       const a = olA[i];
       if (a < 10 || label[i]) continue;
@@ -196,6 +180,10 @@ export function render(fast) {
       out[j] += (r - out[j]) * w;
       out[j + 1] += (g - out[j + 1]) * w;
       out[j + 2] += (b - out[j + 2]) * w;
+      ov[j] = r;
+      ov[j + 1] = g;
+      ov[j + 2] = b;
+      ov[j + 3] = w * 255;
     }
   }
   ctx.putImageData(idata, 0, 0);
@@ -205,6 +193,25 @@ export function render(fast) {
     scheduleEncode();
     scheduleSave();
   }
+}
+// "Farben verstärken": dark holds get a little lighter (gamma on brightness), all holds more saturated;
+// the boost is limited per pixel so no channel clips and the hue stays the same
+export function boostLut(vb) {
+  if (!vb) return { lut: null, sat: 1 };
+  const lut = new Float32Array(256), gm = 1 - 0.3 * vb;
+  for (let v = 0; v < 256; v++) lut[v] = 255 * Math.pow(v / 255, gm);
+  return { lut, sat: 1 + 0.9 * vb };
+}
+export function boostRGB(r, g, b, lut, sat, o) {
+  const y = 0.299 * r + 0.587 * g + 0.114 * b;
+  if (y <= 0.5) { o[0] = r; o[1] = g; o[2] = b; return; }
+  const yi = y | 0, y2 = lut[yi] + (lut[Math.min(255, yi + 1)] - lut[yi]) * (y - yi), m = y2 / y;
+  let f = sat;
+  const dr = r * m - y2, dg = g * m - y2, db = b * m - y2;
+  if (dr > 0.01) f = Math.min(f, (255 - y2) / dr); else if (dr < -0.01) f = Math.min(f, y2 / -dr);
+  if (dg > 0.01) f = Math.min(f, (255 - y2) / dg); else if (dg < -0.01) f = Math.min(f, y2 / -dg);
+  if (db > 0.01) f = Math.min(f, (255 - y2) / db); else if (db < -0.01) f = Math.min(f, y2 / -db);
+  o[0] = y2 + dr * f; o[1] = y2 + dg * f; o[2] = y2 + db * f;
 }
 let rq = 0,
   rqFast = false;

@@ -33,6 +33,10 @@ export function load(f, after) {
   img.onload = () => {
     setTimeout(() => {
       prepare(img);
+      // keep the original file: "In Originalauflösung speichern" reads it again when saving
+      S.src = f;
+      S.srcW = img.naturalWidth;
+      S.srcH = img.naturalHeight;
       URL.revokeObjectURL(url);
       busy(false);
       if (after) after();else {
