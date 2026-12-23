@@ -39,6 +39,7 @@ Zustand, der nicht an ein Foto gebunden ist (Werkzeug, Stil, Original-Ansicht, l
 
 | Modul | Aufgabe |
 |---|---|
+| `log.js` | Fehlerprotokoll (Fehler, Warnungen, wichtige Ereignisse; unter „Weitere Einstellungen“ teilbar) |
 | `dom.js` | Zugriff auf Seitenelemente, Meldungen, Ladeanzeige |
 | `session.js`, `state.js` | Sitzung pro Foto, gemeinsamer Zustand |
 | `settings.js` | Regler und Häkchen laden, speichern, anzeigen |
@@ -64,6 +65,7 @@ Zustand, der nicht an ein Foto gebunden ist (Werkzeug, Stil, Original-Ansicht, l
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Oberfläche und Gestaltung |
+| `version.js` | Versionsnummer (einzige Stelle) |
 | `js/*.js` | das Programm (siehe oben) |
 | `sam-worker.js` | KI-Umrisserkennung im Hintergrund (WebGPU mit Selbsttest, sonst CPU) |
 | `sw.js` | Service Worker: Offline-Speicher und Updates |
@@ -72,8 +74,7 @@ Zustand, der nicht an ein Foto gebunden ist (Werkzeug, Stil, Original-Ansicht, l
 | `ort.webgpu.min.js`, `ort-wasm-simd-threaded.jsep.*` | KI-Laufzeit (ONNX Runtime Web) |
 
 ## Update
-Neue Dateien hochladen und in `sw.js` die Zeile `const VERSION = 'boulderpics-v…'` hochzählen,
-dazu die Zeile „Version …“ am Ende der Kurzanleitung in `index.html` (zeigt, welche Version auf dem Handy läuft).
+Neue Dateien hochladen und in `version.js` die Versionsnummer hochzählen (die einzige Stelle; Seite und Service Worker lesen sie dort).
 Kommt ein neues Modul in `js/` dazu, muss es auch in die Liste `SHELL` in `sw.js`, sonst fehlt es offline.
 Installierte Apps zeigen dann „Neue Version verfügbar“. Eine laufende Bearbeitung bleibt beim Neuladen erhalten.
 KI-Modell und KI-Bibliothek liegen in eigenen Speichern und werden bei Updates nicht neu geladen

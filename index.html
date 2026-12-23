@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script src="version.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BoulderPics</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -133,6 +134,8 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 28px;display:grid;gap:12px}
 .tools{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .row button{flex:1 1 auto}
+.logbox{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #e3ded7;font-size:15px}
+.logbox output{color:#6a655e}
 .primary{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
 .sl{display:grid;gap:2px;font-size:15px}
 .sl[hidden]{display:none}
@@ -172,6 +175,8 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <label class="chk"><input type="checkbox" id="fullres"> In Originalauflösung speichern (bis 4096 px, dauert einige Sekunden)</label>
       <label class="chk"><input type="checkbox" id="aion" checked> KI-Umrisserkennung (lädt einmalig ca. 63 MB)</label>
       <div class="row"><button id="clear" disabled>Auswahl leeren</button></div>
+      <div class="logbox"><span>Fehlerprotokoll: <output id="logInfo">leer</output></span>
+        <div class="row"><button id="logSend">Protokoll senden</button><button id="logClear">Leeren</button></div></div>
     </div>
   </details>
   <details>
@@ -193,8 +198,9 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
       <p class="hint"><b>Lupe:</b> Beim Malen und Radieren mit dem Finger zeigt eine Lupe über dem Finger vergrößert, was darunter passiert. Abschaltbar unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
       <p class="hint"><b>Toleranz pro Farbe:</b> Die App merkt sich, welche Toleranz du zuletzt bei Gelb, Schwarz usw. eingestellt hast, und nimmt sie beim ersten Griff eines Boulders dieser Farbe wieder.</p>
+      <p class="hint"><b>Fehlerprotokoll:</b> Die App schreibt Fehler und wichtige Ereignisse mit. Falls etwas nicht klappt, unter „Weitere Einstellungen“ auf „Protokoll senden“ tippen und es weiterleiten – es enthält keine Fotos.</p>
       <p class="hint"><b>Updates:</b> Gibt es eine neue Version, erscheint oben „Neue Version verfügbar“. Mit „Neu laden“ wird sie übernommen.</p>
-      <p class="hint" id="verLine">Version 17</p>
+      <p class="hint" id="verLine">Version</p>
       <p class="hint"><b>Farbzettel</b> (Schwierigkeitsgrad) direkt am Griff bleiben automatisch farbig.</p>
       <p class="hint"><b>Bedienung:</b> Zwei Finger zum Zoomen und Verschieben, Symbol unten rechts zeigt wieder das ganze Bild. <b>Auge</b> gedrückt halten zeigt das Original. Rückgängig mit dem Pfeil oben links, Wiederherstellen mit dem Pfeil daneben (am Computer auch Strg+Z bzw. Strg+Y).</p>
     </div>

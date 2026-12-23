@@ -9,6 +9,7 @@ import { buildStyle } from './styles.js';
 import { render } from './render.js';
 import { fit } from './view.js';
 import { DB, saveNow } from './storage.js';
+import { log } from './log.js';
 $('file').addEventListener('change', e => {
   const f = e.target.files[0];
   if (f) load(f);
@@ -30,9 +31,11 @@ export function load(f, after) {
   const url = URL.createObjectURL(f),
     img = new Image();
   busy(true);
+  const t0 = performance.now();
   img.onload = () => {
     setTimeout(() => {
       prepare(img);
+      log('Info', `Foto geladen: ${img.naturalWidth}×${img.naturalHeight}, bearbeitet in ${S.W}×${S.H}, ${Math.round(performance.now() - t0)} ms${after ? ' (fortgesetzt)' : ''}`);
       // keep the original file: "In Originalauflösung speichern" reads it again when saving
       S.src = f;
       S.srcW = img.naturalWidth;
@@ -52,6 +55,7 @@ export function load(f, after) {
     busy(false);
     URL.revokeObjectURL(url);
     app.restoring = false;
+    log('Warnung', `Foto konnte nicht geöffnet werden (${f.type || 'unbekannter Typ'}, ${Math.round(f.size / 1024)} KB)`);
     msg('Das Bild konnte nicht geöffnet werden.', true);
   };
   img.src = url;

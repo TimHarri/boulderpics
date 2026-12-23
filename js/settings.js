@@ -46,3 +46,5 @@ export function showVals() {
   }
 }
 showVals();
+// version line at the end of the guide (number from version.js)
+$('verLine').textContent = 'Version ' + (self.BP_VERSION || '?');

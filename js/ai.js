@@ -1,6 +1,7 @@
 // BoulderPics – KI-Umrisserkennung (EfficientSAM-Ti im Web Worker) und Abgleich ihrer Umrisse mit der Griff-Farbe.
 import { $ } from './dom.js';
 import { S } from './session.js';
+import { log } from './log.js';
 import { d2, d2v, hueOf, mkSeed } from './colour.js';
 import { regPixels, restamp } from './segment.js';
 export let samBackend = '',
@@ -40,7 +41,8 @@ export function samStart() {
   }
   samState = 'loading';
   sam.onmessage = onSam;
-  sam.onerror = () => {
+  sam.onerror = e => {
+    log('Fehler', 'KI-Hintergrundprozess: ' + (e && e.message || 'unbekannter Fehler'));
     samState = 'failed';
     showAi();
   };
@@ -62,6 +64,7 @@ let samWd = 0,
 function gpuWatch(ms) {
   clearTimeout(samWd);
   samWd = setTimeout(() => {
+    log('Warnung', `Grafikchip reagiert nicht (${ms / 1000} s) – KI wechselt dauerhaft auf den Prozessor`);
     try {
       localStorage.setItem('bp-gpu', 'bad');
     } catch (e) {}
@@ -89,6 +92,7 @@ function onSam(e) {
   if (d.type === 'loaded' || d.type === 'backend') {
     samBackend = d.backend || samBackend;
     if (d.type === 'loaded') {
+      log('Info', 'KI geladen, rechnet auf ' + (samBackend === 'gpu' ? 'dem Grafikchip' : 'dem Prozessor'));
       samState = 'idle';
       if (samBackend === 'gpu' && samVerify) {
         samState = 'checking';
@@ -100,6 +104,7 @@ function onSam(e) {
   }
   if (d.type === 'verified') {
     clearTimeout(samWd);
+    log(d.ok ? 'Info' : 'Warnung', d.ok ? 'Grafikchip-Selbsttest bestanden' : 'Grafikchip rechnet falsch – KI nutzt künftig den Prozessor');
     try {
       localStorage.setItem('bp-gpu', d.ok ? 'ok' : 'bad');
     } catch (e) {}
@@ -115,6 +120,7 @@ function onSam(e) {
     if (d.job === samJob) {
       samState = 'ready';
       window.__samMs = d.ms;
+      log('Info', `KI-Analyse fertig in ${(d.ms / 1000).toFixed(1)} s (${samBackend === 'gpu' ? 'Grafikchip' : 'Prozessor'})`);
     }
     showAi();
     return;
@@ -126,6 +132,7 @@ function onSam(e) {
     return;
   }
   if (d.type === 'error') {
+    log('Fehler', 'KI: ' + (d.message || d.error || 'Fehler im Hintergrundprozess'));
     samState = 'failed';
     showAi();
   }

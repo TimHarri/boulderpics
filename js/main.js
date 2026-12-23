@@ -1,4 +1,5 @@
 // BoulderPics – Einstiegspunkt: lädt alle Module in fester Reihenfolge
+import './log.js';   // first: catches errors of all other modules
 import './dom.js';
 import './session.js';
 import './state.js';

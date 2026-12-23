@@ -6,6 +6,7 @@ import { QUAL, flushRender, render, renderPending } from './render.js';
 import { showNext } from './controls.js';
 import { fullResBlob, fullSize } from './fullres.js';
 import { busy } from './dom.js';
+import { log } from './log.js';
 
 let dl = null;
 (async () => {
@@ -16,6 +17,7 @@ let dl = null;
   }
 })();
 async function deliver(b, name, info) {
+  log('Info', `Gespeichert: ${info || S.W + ' × ' + S.H}, ${Math.round(b.size / 1024)} KB`);
   if (!dl && window.top === window) {
     const a = document.createElement('a'),
       u = URL.createObjectURL(b);
@@ -83,9 +85,11 @@ async function shareBlob(b) {
       })]
     });
     msg('Geteilt.');
+    log('Info', `Geteilt: ${Math.round(b.size / 1024)} KB`);
     showNext();
   } catch (err) {
     if (err && err.name === 'AbortError') return;
+    log('Warnung', 'Teilen fehlgeschlagen: ' + (err && (err.name + ' ' + err.message)));
     msg('Teilen ging nicht – bitte nochmal tippen oder „Speichern“ nutzen.', true);
   }
 }
@@ -96,7 +100,8 @@ async function makeFull() {
   const ss = S, v = S.renderVer;
   busy(true);
   try {
-    const r = await fullResBlob();
+    const t0 = performance.now(), r = await fullResBlob();
+    if (r) log('Info', `Originalauflösung ${r.w}×${r.h} erstellt in ${Math.round(performance.now() - t0)} ms`);
     if (r && ss === S) S.readyFull = { v, b: r.blob, info: r.w + ' × ' + r.h };
     return r && ss === S ? S.readyFull : null;
   } catch (e) {
