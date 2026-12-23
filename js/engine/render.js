@@ -12,13 +12,28 @@ const spare = [];   // picture buffers the page has handed back
 export function giveBack(buf) {
   if (spare.length < 2) spare.push(buf);
 }
+// how long drawing takes, per kind (for the log: shows how fast the phone is)
+let T0 = 0;
+const stats = {};
+export function takeStats() {
+  const r = { ...stats };
+  for (const k in stats) delete stats[k];
+  return r;
+}
 function postFrame(fast) {
+  if (T0) {
+    const k = fast ? 'Pinsel' : app.showOrig ? 'Original' : app.style === 1 ? 'Comic' : app.style === 2 ? 'Synthwave' : +$('ol').value > 0 ? 'mit Umriss' : 'normal';
+    const ms = performance.now() - T0, s = stats[k] || (stats[k] = { n: 0, sum: 0, max: 0 });
+    s.n++; s.sum += ms; s.max = Math.max(s.max, ms);
+    T0 = 0;
+  }
   let buf = spare.pop();
   while (buf && buf.byteLength !== S.out.byteLength) buf = spare.pop();
   if (buf) new Uint8ClampedArray(buf).set(S.out);else buf = S.out.slice().buffer;
   post({ t: 'frame', buf, W: S.W, H: S.H, fast: !!fast, upto: seq.last, idle: queueIdle() && !app.stroke }, [buf]);
 }
 export function render(fast) {
+  T0 = performance.now();
   const { W, H, N, orig, gray, label, alpha, idata, out } = S;
   if (!N) return;
   if (app.showOrig) {

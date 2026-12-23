@@ -4,7 +4,7 @@ import { cfg, post, msg, busy, seq } from './dom.js';
 import { S } from './session.js';
 import { app } from './state.js';
 import { prepare } from './photo.js';
-import { render, req, flushRender, tick, giveBack, QUAL } from './render.js';
+import { render, req, flushRender, tick, giveBack, QUAL, takeStats } from './render.js';
 import { buildStyle } from './styles.js';
 import { doWand, doAll, simOffer, queueIdle } from './actions.js';
 import { undoRaw, redoRaw, clearAll, pushOp, updateButtons } from './history.js';
@@ -143,6 +143,9 @@ const commands = {
     return { idle: queueIdle() };
   },
   // memory of the current photo's data (typed arrays), in MB, per item
+  stats() {
+    return takeStats();
+  },
   mem() {
     const o = {};
     let sum = 0;

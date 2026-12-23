@@ -15,8 +15,17 @@ let dl = null;
     dl = null;
   }
 })();
+// drawing times since the last save, e.g. "normal Ø 85 ms (max 120, 12×)" – shows how fast the phone is
+async function logStats() {
+  try {
+    const st = await call('stats');
+    const p = Object.entries(st || {}).map(([k, s]) => `${k} Ø ${Math.round(s.sum / s.n)} ms (max ${Math.round(s.max)}, ${s.n}×)`);
+    if (p.length) log('Info', 'Zeichnen: ' + p.join(', '));
+  } catch (e) {}
+}
 async function deliver(b, name, info) {
   log('Info', `Gespeichert: ${info || P.W + ' × ' + P.H}, ${Math.round(b.size / 1024)} KB`);
+  logStats();
   if (!dl && window.top === window) {
     const a = document.createElement('a'),
       u = URL.createObjectURL(b);
@@ -85,6 +94,7 @@ async function shareBlob(b) {
     });
     msg('Geteilt.');
     log('Info', `Geteilt: ${Math.round(b.size / 1024)} KB`);
+    logStats();
     showNext();
   } catch (err) {
     if (err && err.name === 'AbortError') return;
