@@ -23,6 +23,8 @@ Läuft komplett im Browser bzw. als installierte App auf dem Handy. Fotos verlas
 - **Ausschnitt, Format & Beschriftung (freiwillig):** Ausschnitt mit festem Seitenverhältnis (frei, 4:5, 1:1, 9:16, 3:4, wie Foto),
   Social-Media-Format mit unscharfem Rand statt Beschnitt, zwei Textzeilen und ein eigenes Logo in wählbarer Ecke, Vorschau.
   Wirkt nur auf das gespeicherte bzw. geteilte Bild, auch in Originalauflösung.
+- **GIF mit Stil-Wechsel (freiwillig):** Normal ↔ Synthwave, Normal ↔ Comic oder alle drei; Übergang als Neonlinie, weich oder direkt.
+  Text und Logo stehen pixelgenau fest darüber.
 - **Mehrere Fotos nacheinander:** Fotoliste mit Blättern, „Nächstes Foto“ nach dem Speichern und Häkchen für gespeicherte Fotos.
   Jedes Foto behält Auswahl und Ausschnitt, auch nach dem Schließen der App.
 - **Automatisch gesichert:** Foto und Auswahl liegen laufend auf dem Gerät. Nach dem Schließen der App kann man
@@ -67,6 +69,7 @@ und brechen ab, wenn inzwischen ein anderes Foto geladen wurde.
 | `storage.js` | Automatisch sichern / Fortsetzen (IndexedDB) |
 | `export.js` | Speichern, Teilen, Originalauflösung anstoßen |
 | `compose.js` | Fertiges Bild zusammensetzen: Ausschnitt, Format, Text, Logo; Vorschau |
+| `gif.js`, `gif-worker.js` | GIF mit Stil-Wechsel: Ablauf und Encoder (eigener Hintergrundprozess) |
 | `crop.js` | Ausschnitt-Rahmen auf dem Foto |
 | `update.js` | Service Worker und Update-Hinweis |
 

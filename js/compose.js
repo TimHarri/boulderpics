@@ -104,9 +104,9 @@ export function composing() {
 }
 
 // ---------- putting the picture together ----------
-// src: canvas (working resolution) or ImageBitmap (original resolution); returns {blob, w, h}
-export async function composeBlob(src, quality) {
-  const sw = src.width, sh = src.height, k = sw / P.W;
+// what to take from the photo and how big the result gets; sw × sh: size of the source picture
+function geometry(sw, sh) {
+  const k = sw / P.W;
   // crop (stored in working-resolution coordinates)
   let cx = 0, cy = 0, cw = sw, ch = sh;
   if (P.crop) {
@@ -117,16 +117,22 @@ export async function composeBlob(src, quality) {
   const fr = +$('outFmt').value || 0;
   let ow = cw, oh = ch;
   if (fr) { if (cw / ch > fr) oh = Math.round(cw / fr); else ow = Math.round(ch * fr); }
-  const out = new OffscreenCanvas(ow, oh), g = out.getContext('2d');
+  return { cx, cy, cw, ch, ow, oh };
+}
+// the picture itself: crop and format; r: scale of the canvas g belongs to
+function drawPicture(g, src, { cx, cy, cw, ch, ow, oh }, r = 1) {
   if (ow !== cw || oh !== ch) {
     // background: the same picture, enlarged to fill, blurred and darkened
     const sc = Math.max(ow / cw, oh / ch) * 1.08, bw = cw * sc, bh = ch * sc;
-    g.filter = `blur(${Math.round(Math.max(ow, oh) / 45)}px) brightness(0.55)`;
+    g.filter = `blur(${Math.round(Math.max(ow, oh) / 45 * r)}px) brightness(0.55)`;
     g.drawImage(src, cx, cy, cw, ch, (ow - bw) / 2, (oh - bh) / 2, bw, bh);
     g.filter = 'none';
   }
   const px = Math.round((ow - cw) / 2), py = Math.round((oh - ch) / 2);
   g.drawImage(src, cx, cy, cw, ch, px, py, cw, ch);
+}
+// text and logo on top; ow × oh: size of the finished picture
+async function drawOverlay(g, ow, oh, logoAlpha = 0.95) {
   // text and logo are sized relative to the short side of the finished picture
   const short = Math.min(ow, oh), margin = Math.round(short * 0.04);
   const t1 = $('txt1').value.trim(), t2 = $('txt2').value.trim();
@@ -168,25 +174,63 @@ export async function composeBlob(src, quality) {
     let ly = bottom ? oh - margin - lh : margin;
     // same corner as the text: the logo goes next to the text block, not on top of it
     if (textBox && textBox.bottom === bottom && textBox.right === right) ly += (bottom ? -1 : 1) * (textBox.h + margin * 0.6);
-    g.globalAlpha = 0.95;
+    g.globalAlpha = logoAlpha;
     g.drawImage(logoImg, right ? ow - margin - lw : margin, ly, lw, lh);
     g.globalAlpha = 1;
   }
+}
+// src: canvas (working resolution) or ImageBitmap (original resolution); returns {blob, w, h}
+export async function composeBlob(src, quality) {
+  const geo = geometry(src.width, src.height), { ow, oh } = geo;
+  const out = new OffscreenCanvas(ow, oh), g = out.getContext('2d');
+  drawPicture(g, src, geo);
+  await drawOverlay(g, ow, oh);
   const blob = await out.convertToBlob({ type: 'image/jpeg', quality });
   out.width = out.height = 1;
   return { blob, w: ow, h: oh };
 }
 
+// for a GIF: every picture with crop and format, text and logo as a separate layer (null: none).
+// srcs: ImageData in working resolution; maxLong: longest side of the result (0: as it is)
+export async function composeLayers(srcs, maxLong) {
+  const geo = geometry(srcs[0].width, srcs[0].height), { ow, oh } = geo;
+  const r = maxLong ? Math.min(1, maxLong / Math.max(ow, oh)) : 1, w = Math.round(ow * r), h = Math.round(oh * r);
+  const c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
+  const s = new OffscreenCanvas(srcs[0].width, srcs[0].height), sg = s.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  const pics = [];
+  for (const d of srcs) {
+    sg.putImageData(d, 0, 0);
+    g.setTransform(w / ow, 0, 0, h / oh, 0, 0);
+    drawPicture(g, s, geo, r);
+    pics.push(g.getImageData(0, 0, w, h).data);
+  }
+  let over = null;
+  if ($('txt1').value.trim() || $('txt2').value.trim() || logoImg) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, w, h);
+    await drawOverlay(g, w, h, 1);
+    over = g.getImageData(0, 0, w, h).data;
+  }
+  s.width = s.height = c.width = c.height = 1;
+  return { w, h, pics, over };
+}
+
 // ---------- preview ----------
 let pvUrl = null;
-$('ooPreview').addEventListener('click', async () => {
-  if (!P.N) return;
-  const { blob, w, h } = await composeBlob($('cv'), 0.85);
+// gif: the picture can be saved and shared from here
+export function showPreview(blob, info, gif) {
   if (pvUrl) URL.revokeObjectURL(pvUrl);
   pvUrl = URL.createObjectURL(blob);
   $('pvImg').src = pvUrl;
-  $('pvInfo').textContent = `Vorschau ${w} × ${h} (Arbeitsauflösung)`;
+  $('pvInfo').textContent = info;
+  $('pv').classList.toggle('gif', !!gif);
   $('pv').classList.add('on');
+}
+$('ooPreview').addEventListener('click', async () => {
+  if (!P.N) return;
+  const { blob, w, h } = await composeBlob($('cv'), 0.85);
+  showPreview(blob, `Vorschau ${w} × ${h} (Arbeitsauflösung)`);
 });
 $('pvClose').addEventListener('click', () => $('pv').classList.remove('on'));
 restore();

@@ -13,5 +13,6 @@ import './controls.js';
 import './storage.js';
 import './queue.js';
 import './export.js';
+import './gif.js';
 import './update.js';
 startEngine();

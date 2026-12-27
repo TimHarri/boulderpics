@@ -190,6 +190,9 @@ summary output{margin-left:.4em;font-weight:400;color:var(--mute);font-size:14px
 .pv.on{display:flex}
 .pv img{max-width:100%;max-height:calc(100dvh - 120px);object-fit:contain;border-radius:6px}
 .pv p{color:#ddd;margin:0;font-size:14px}
+.pv .row{justify-content:center}
+.pv:not(.gif) #pvSave,.pv:not(.gif) #pvShare,.pv [hidden]{display:none}
+.pv #pvSave{background:var(--acc);color:var(--accInk)}
 .pv button{min-height:44px;padding:0 22px;border-radius:12px;border:0;background:#fff;color:#111;font-weight:600}
 #outWrap{display:none;gap:6px}
 #outWrap img{width:100%;border-radius:10px;display:block}
@@ -244,6 +247,17 @@ summary output{margin-left:.4em;font-weight:400;color:var(--mute);font-size:14px
       <div class="row"><button id="ooPreview" disabled>Vorschau</button></div>
     </div>
   </details>
+  <details id="gifOpts">
+    <summary>GIF: Stil-Wechsel</summary>
+    <div>
+      <p class="hint">Freiwillig: ein animiertes Bild, das zwischen den Bildstilen wechselt. Ausschnitt und Format gelten auch hier; Text und Logo bleiben unverändert darüber stehen.</p>
+      <label class="fld">Wechsel zwischen <select id="gifStyles"><option value="0,2">Normal ↔ Synthwave</option><option value="0,1">Normal ↔ Comic</option><option value="0,1,2">Normal → Comic → Synthwave</option></select></label>
+      <div class="row2"><label class="fld">Übergang <select id="gifMode"><option value="wipe">Neonlinie</option><option value="fade">weich überblenden</option><option value="cut">direkt</option></select></label>
+        <label class="fld">Tempo <select id="gifHold"><option value="2000">langsam</option><option value="1200" selected>mittel</option><option value="700">schnell</option></select></label></div>
+      <label class="fld">Größe <select id="gifSize"><option value="0">wie Bild (beste Qualität)</option><option value="1440">mittel (bis 1440 px)</option><option value="960">klein (bis 960 px)</option></select></label>
+      <div class="row"><button id="gifMake" disabled>GIF erstellen</button></div>
+    </div>
+  </details>
   <details>
     <summary>Kurzanleitung</summary>
     <div>
@@ -261,6 +275,7 @@ summary output{margin-left:.4em;font-weight:400;color:var(--mute);font-size:14px
       <p class="hint"><b>Farben verstärken</b> (unter „Weitere Einstellungen“): macht die Griffe kräftiger und dunkle Griffe etwas heller – hilfreich bei dunklen Hallenfotos und gegen blasse Farben nach der Komprimierung in TopLogger. Der Wert bleibt gespeichert.</p>
       <p class="hint"><b>Originalauflösung:</b> Normalerweise wird mit bis zu 2000 px an der langen Seite gespeichert. Mit dem Häkchen „In Originalauflösung speichern“ (unter „Weitere Einstellungen“) überträgt die App die Auswahl beim Speichern bzw. Teilen auf das Originalfoto, bis 4096 px. Das dauert einige Sekunden; beim Teilen danach nochmal auf Teilen tippen. Gilt für den normalen Stil, Comic und Synthwave werden in Arbeitsauflösung gespeichert.</p>
       <p class="hint"><b>Ausschnitt, Format &amp; Beschriftung</b> (eigener Bereich, freiwillig): <b>Ausschnitt festlegen</b> zeigt einen Rahmen auf dem Foto – innen verschieben, an den roten Ecken größer oder kleiner ziehen, dann „Fertig“. Das Seitenverhältnis lässt sich festlegen (z.B. 4:5 für Instagram). <b>Format</b> bringt das Bild auf ein Social-Media-Format, ohne etwas abzuschneiden: der Rand wird mit einer unscharfen Kopie gefüllt. Dazu bis zu zwei <b>Textzeilen</b> (z.B. Farbe und Grad) und ein eigenes <b>Logo</b> in einer wählbaren Ecke. Text, Logo und Format bleiben gespeichert, der Ausschnitt gilt nur für das aktuelle Foto. Mit <b>Vorschau</b> das fertige Bild ansehen.</p>
+      <p class="hint"><b>GIF: Stil-Wechsel</b> (eigener Bereich, freiwillig): erstellt ein animiertes Bild, das z.B. zwischen Normal und Synthwave wechselt – mit durchlaufender Neonlinie, weichem oder direktem Übergang. Text und Logo stehen dabei fest darüber. Nach <b>GIF erstellen</b> erscheint die Vorschau mit <b>Speichern</b> und <b>Teilen</b>. Zum schnellen Verschicken eine kleinere Größe wählen.</p>
       <p class="hint"><b>Lupe:</b> Beim Malen und Radieren mit dem Finger zeigt eine Lupe über dem Finger vergrößert, was darunter passiert. Abschaltbar unter „Weitere Einstellungen“.</p>
       <p class="hint"><b>Mehrere Fotos nacheinander:</b> Mit <b>Mehrere Fotos wählen</b> (Startbildschirm oder unter dem Regler Toleranz) nimmst du mehrere Fotos auf einmal. Nach dem Speichern oder Teilen geht es mit <b>Nächstes Foto</b> weiter, mit den Pfeilen ‹ › oben rechts im Bild kannst du jederzeit blättern. Jedes Foto behält seine Auswahl und seinen Ausschnitt, ein Häkchen zeigt, was schon gespeichert ist. Weitere Fotos kommen mit <b>Fotos hinzufügen</b> dazu. Text, Logo, Format und Bildstil gelten für alle Fotos.</p>
       <p class="hint"><b>Automatisch gesichert:</b> Foto und Auswahl werden laufend auf dem Handy gespeichert. Wird die App geschlossen, erscheint beim nächsten Start „Letzte Bearbeitung fortsetzen“. Der Verlauf für „Rückgängig“ wird dabei nicht mitgespeichert.</p>
@@ -276,6 +291,6 @@ summary output{margin-left:.4em;font-weight:400;color:var(--mute);font-size:14px
 </main>
 
 <script type="module" src="js/main.js"></script>
-<div class="pv" id="pv" role="dialog" aria-label="Vorschau"><img id="pvImg" alt="Vorschau des fertigen Bildes"><p id="pvInfo"></p><button id="pvClose">Schließen</button></div>
+<div class="pv" id="pv" role="dialog" aria-label="Vorschau"><img id="pvImg" alt="Vorschau des fertigen Bildes"><p id="pvInfo"></p><div class="row"><button id="pvShare" hidden>Teilen</button><button id="pvSave">Speichern</button><button id="pvClose">Schließen</button></div></div>
 </body>
 </html>

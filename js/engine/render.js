@@ -20,7 +20,13 @@ export function takeStats() {
   for (const k in stats) delete stats[k];
   return r;
 }
+// on: draw without showing it on the page (used to make the pictures of a GIF)
+export const hidden = { on: false };
 function postFrame(fast) {
+  if (hidden.on) {
+    T0 = 0;
+    return;
+  }
   if (T0) {
     const k = fast ? 'Pinsel' : app.showOrig ? 'Original' : app.style === 1 ? 'Comic' : app.style === 2 ? 'Synthwave' : +$('ol').value > 0 ? 'mit Umriss' : 'normal';
     const ms = performance.now() - T0, s = stats[k] || (stats[k] = { n: 0, sum: 0, max: 0 });

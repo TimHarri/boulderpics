@@ -23,7 +23,8 @@ async function logStats() {
     if (p.length) log('Info', 'Zeichnen: ' + p.join(', '));
   } catch (e) {}
 }
-async function deliver(b, name, info) {
+// mark: counts as "photo saved" (photo list, "Nächster Boulder"); not for a GIF
+export async function deliver(b, name, info, mark = true) {
   const pid = P.pid;
   log('Info', `Gespeichert: ${info || P.W + ' × ' + P.H}, ${Math.round(b.size / 1024)} KB`);
   logStats();
@@ -37,7 +38,7 @@ async function deliver(b, name, info) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
     msg('Gespeichert' + (info ? ' (' + info + ')' : '') + ': ' + name);
-    saved(pid);
+    if (mark) saved(pid);
     return;
   }
   if (dl) {
@@ -47,7 +48,7 @@ async function deliver(b, name, info) {
         data: b
       });
       msg('Gespeichert: ' + name);
-      saved(pid);
+      if (mark) saved(pid);
       return;
     } catch (err) {
       if (err && err.code === 'declined') {
@@ -65,14 +66,14 @@ async function deliver(b, name, info) {
     block: 'start'
   });
   msg('Fertig – Bild unten speichern.');
-  saved(pid);
+  if (mark) saved(pid);
 }
-function fileName() {
+export function fileName(ext = 'jpg') {
   const d = new Date(),
     p = n => String(n).padStart(2, '0');
-  return `boulderpics-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  return `boulderpics-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
 } // share the finished picture through the phone's share menu (only where the browser can share files)
-const canShareFiles = (() => {
+export const canShareFiles = (() => {
   try {
     return window.top === window && !!navigator.canShare && navigator.canShare({
       files: [new File([new Blob(['x'], {
@@ -86,22 +87,23 @@ const canShareFiles = (() => {
   }
 })();
 if (canShareFiles) $('share').hidden = false;
-async function shareBlob(b) {
+export async function shareBlob(b, ext = 'jpg') {
   const pid = P.pid;
   try {
     await navigator.share({
-      files: [new File([b], fileName(), {
-        type: 'image/jpeg'
+      files: [new File([b], fileName(ext), {
+        type: b.type || 'image/jpeg'
       })]
     });
     msg('Geteilt.');
     log('Info', `Geteilt: ${Math.round(b.size / 1024)} KB`);
     logStats();
-    saved(pid);
+    if (ext === 'jpg') saved(pid);
   } catch (err) {
     if (err && err.name === 'AbortError') return;
     log('Warnung', 'Teilen fehlgeschlagen: ' + (err && (err.name + ' ' + err.message)));
     msg('Teilen ging nicht – bitte nochmal tippen oder „Speichern“ nutzen.', true);
+    return false;
   }
 }
 // "In Originalauflösung speichern": prepared on demand (takes a few seconds), then kept until the picture changes

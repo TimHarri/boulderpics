@@ -4,7 +4,7 @@ import { cfg, post, msg, busy, seq } from './dom.js';
 import { S } from './session.js';
 import { app } from './state.js';
 import { prepare } from './photo.js';
-import { render, req, flushRender, tick, giveBack, QUAL, takeStats } from './render.js';
+import { render, req, flushRender, tick, giveBack, QUAL, takeStats, hidden } from './render.js';
 import { buildStyle } from './styles.js';
 import { doWand, doAll, simOffer, queueIdle } from './actions.js';
 import { undoRaw, redoRaw, clearAll, pushOp, updateButtons } from './history.js';
@@ -22,6 +22,12 @@ self.addEventListener('error', e => post({ t: 'log', k: 'Fehler', m: `${e.messag
 self.addEventListener('unhandledrejection', e => post({ t: 'log', k: 'Fehler', m: 'Promise: ' + text(e.reason) }));
 
 let tolT = 0;
+// keep only the intermediate data of the style in use (frees up to ~25 MB)
+function freeStyles() {
+  if (app.style !== 1) S.cO = S.cG = null;
+  if (app.style !== 2) S.sV = S.sE = S.rowM = S.ringB = S.lastNeon = null;
+  if (app.style === 0) S.ringA = null;
+}
 const commands = {
   cfg(d) {
     Object.assign(cfg, d.cfg);
@@ -87,16 +93,36 @@ const commands = {
   },
   style(d) {
     app.style = d.style;
-    // keep only the intermediate data of the style in use (frees up to ~25 MB)
-    if (app.style !== 1) S.cO = S.cG = null;
-    if (app.style !== 2) S.sV = S.sE = S.rowM = S.ringB = S.lastNeon = null;
-    if (app.style === 0) S.ringA = null;
+    freeStyles();
     if (S.N && (app.style === 1 && !S.cO || app.style === 2 && !S.sV)) {
       busy(true);
       buildStyle();
       busy(false);
     }
     render(false);
+  },
+  // the current picture in several styles (for a GIF); what the page shows stays as it is
+  variants(d) {
+    if (!S.N) return null;
+    const style = app.style, showOrig = app.showOrig, bufs = [];
+    hidden.on = true;
+    app.showOrig = false;
+    try {
+      for (const st of d.styles) {
+        app.style = st;
+        buildStyle();
+        render(false);
+        bufs.push(S.out.slice().buffer);
+      }
+    } finally {
+      app.style = style;
+      app.showOrig = showOrig;
+      freeStyles();
+      buildStyle();
+      render(false);
+      hidden.on = false;
+    }
+    return { bufs, W: S.W, H: S.H };
   },
   orig(d) {
     app.showOrig = d.on;
@@ -173,7 +199,7 @@ self.onmessage = async e => {
     const fn = commands[d.t];
     if (!fn) throw new Error('unbekannter Auftrag: ' + d.t);
     const r = await fn(d);
-    if (d.rid) post({ t: 'reply', rid: d.rid, r }, r && r.runs ? [r.runs.buffer] : r && r.bitmap ? [r.bitmap] : []);
+    if (d.rid) post({ t: 'reply', rid: d.rid, r }, r && r.runs ? [r.runs.buffer] : r && r.bitmap ? [r.bitmap] : r && r.bufs ? r.bufs : []);
     if (d.seq) tick();
   } catch (err) {
     console.error(err);
